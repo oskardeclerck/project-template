@@ -1,0 +1,37 @@
+name: Frontend Check
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths: [ .github/workflows/frontend-check.yml, frontend/**, '!frontend/**/*.md' ]
+  push:
+    branches: [ main ]
+    paths: [ .github/workflows/frontend-check.yml, frontend/**, '!frontend/**/*.md' ]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Run build
+        run: npm run build

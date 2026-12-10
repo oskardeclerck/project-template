@@ -1,0 +1,61 @@
+name: Destroy Prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_destroy:
+        description: 'Type "DESTROY-PROD" to run this workflow'
+        required: true
+        type: string
+
+concurrency:
+  group: prod-environment
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  destroy-prod:
+    if: ${{ inputs.confirm_destroy == 'DESTROY-PROD' }}
+
+    runs-on: ubuntu-latest
+
+    environment: prod
+
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+
+    defaults:
+      run:
+        working-directory: infra/envs/prod
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Login to Azure
+        uses: Azure/login@v3.1.0
+        with:
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+
+      - name: Setup Terraform (infra)
+        uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.2
+
+      - name: Run init (infra)
+        run: terraform init -input=false
+
+      - name: Run destroy (infra)
+        env:
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: ${{ secrets.AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD }}
+        run: terraform destroy -auto-approve -input=false

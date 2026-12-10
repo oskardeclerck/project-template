@@ -1,0 +1,27 @@
+name: backend
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    networks:
+      - backend
+    ports:
+      - 5432:5432
+    volumes:
+      - backend:/var/lib/postgresql
+    env_file:
+      - postgres.env
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+
+networks:
+  backend:
+
+volumes:
+  backend:

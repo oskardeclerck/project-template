@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# JetBrains: local IDE settings
+.idea/
+
+# Backend: build output
+/backend/**/bin/
+/backend/**/obj/
+
+# Backend: personal Rider settings
+/backend/**/*.DotSettings.user
+
+# Backend: local database configuration
+/backend/config/postgres.env
+
+# Frontend: dependencies and production build
+/frontend/node_modules/
+/frontend/dist/
+
+# Frontend: ESLint cache
+/frontend/.eslintcache
+
+# Frontend: local environment configuration
+/frontend/.env*.local

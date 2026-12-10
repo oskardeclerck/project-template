@@ -1,0 +1,35 @@
+name: Backend Check
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths: [ .github/workflows/backend-check.yml, backend/**, '!backend/**/*.md' ]
+  push:
+    branches: [ main ]
+    paths: [ .github/workflows/backend-check.yml, backend/**, '!backend/**/*.md' ]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install dependencies
+        run: dotnet restore Backend.sln
+
+      - name: Run build
+        run: dotnet build Backend.sln --configuration Release --no-restore
+
+      - name: Run test
+        run: dotnet test Backend.sln --configuration Release --no-build
