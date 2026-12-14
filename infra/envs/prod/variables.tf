@@ -205,3 +205,9 @@ variable "cloudflare_apex_domain_name" {
   type        = string
   nullable    = false
 }
+
+variable "cloudflare_subdomain_name" {
+  description = "The subdomain name in Cloudflare."
+  type        = string
+  nullable    = false
+}

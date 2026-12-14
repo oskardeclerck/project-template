@@ -1,3 +1,7 @@
+locals {
+  cloudflare_hostname = "${var.cloudflare_subdomain_name}.${var.cloudflare_apex_domain_name}"
+}
+
 module "azure_static_web_app" {
   source = "../../modules/azure/static-web-app"
 
@@ -94,32 +98,32 @@ module "azure_static_web_app_linked_backend" {
   region              = var.azure_location
 }
 
-module "cloudflare_dns_record_www" {
+module "cloudflare_dns_record_www_hostname" {
   source = "../../modules/cloudflare/dns-record"
 
   zone_id = var.cloudflare_zone_id
-  name    = "www"
+  name    = "www.${local.cloudflare_hostname}"
   type    = "CNAME"
   content = data.azapi_resource.azure_static_web_app.output.properties.defaultHostname
   ttl     = 1
   proxied = false
 }
 
-module "cloudflare_redirect_apex_to_www" {
+module "cloudflare_redirect_hostname_to_www_hostname" {
   source = "../../modules/cloudflare/redirect"
 
   zone_id         = var.cloudflare_zone_id
-  source_hostname = var.cloudflare_apex_domain_name
-  target_hostname = "www.${var.cloudflare_apex_domain_name}"
+  source_hostname = local.cloudflare_hostname
+  target_hostname = "www.${local.cloudflare_hostname}"
 }
 
-module "cloudflare_dns_record_apex" {
-  depends_on = [module.cloudflare_redirect_apex_to_www]
+module "cloudflare_dns_record_hostname" {
+  depends_on = [module.cloudflare_redirect_hostname_to_www_hostname]
 
   source = "../../modules/cloudflare/dns-record"
 
   zone_id = var.cloudflare_zone_id
-  name    = var.cloudflare_apex_domain_name
+  name    = local.cloudflare_hostname
   type    = "A"
   content = "192.0.2.1"
   ttl     = 1
@@ -127,12 +131,12 @@ module "cloudflare_dns_record_apex" {
 }
 
 module "azure_static_web_app_custom_domain" {
-  depends_on = [module.cloudflare_dns_record_www]
+  depends_on = [module.cloudflare_dns_record_www_hostname]
 
   source = "../../modules/azure/static-web-app-custom-domain"
 
   time_sleep_duration = "90s"
   static_web_app_id   = module.azure_static_web_app.id
-  domain_name         = "www.${var.cloudflare_apex_domain_name}"
+  domain_name         = "www.${local.cloudflare_hostname}"
   validation_type     = "cname-delegation"
 }
