@@ -1,4 +1,4 @@
-# Movies data model
+# Movies table
 
 Movie App owns its catalog in PostgreSQL 18. The [Movies schema](../schema.svg) represents the table from the [EF Core migration](../../../../backend/src/Infrastructure/Persistence/EntityFramework/Migrations/PostgreSQL/20260613141538_CreateMoviesTable.cs).
 

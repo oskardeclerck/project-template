@@ -1,4 +1,4 @@
-# Technology and architecture decisions
+# Technology choices
 
 ## Application boundaries
 

@@ -2,8 +2,20 @@
 
 ## Quick start
 
+1. Install the Terraform version declared in the selected root, [staging](envs/staging/versions.tf) or [production](envs/prod/versions.tf). GitHub Actions uses Terraform 1.17.2.
+2. Ask the repository and Azure owners to complete the [environment setup](../docs/runbooks/environment-setup.md) for the intended root. Verify access to its remote state and the intended subscription before running operations against it.
+3. Review the matching environment’s plan in [Infra Check](../.github/workflows/infra-check.yml). Use the [release strategy](../docs/runbooks/release-strategy.md) for deployment.
+
 ## Configuration
 
-## Tests
+`envs/staging` and `envs/prod` are separate Terraform roots. Each root defines its remote state, providers, environment values, and module wiring. [Environment setup](../docs/runbooks/environment-setup.md) lists the GitHub variables, secrets, and Azure prerequisites.
+
+## Checks
+
+From the repository root, run `terraform fmt -check -recursive infra`. [Infra Check](../.github/workflows/infra-check.yml) initializes, validates, and plans both roots in GitHub Actions.
 
 ## Troubleshooting
+
+- **Terraform cannot access state.** Check the selected GitHub environment, Azure identity, and its blob data access against the backend configuration.
+- **Azure reports an unregistered provider.** Ask the Azure subscription owner to verify provider registration. The Terraform provider configuration disables automatic registration.
+- **The production custom hostname is unavailable.** Compare the Cloudflare record and redirect with the [production root](envs/prod/main.tf) and check the Azure Static Web Apps custom-domain status.

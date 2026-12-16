@@ -25,11 +25,11 @@ The [technology and architecture decisions](other/technology-choices.md) describ
 
 ### Context diagram
 
-[This](c4/context-diagram.svg) shows how people use and operate Movie App and the external services it depends on.
+[The context diagram](c4/context-diagram.svg) shows the visitor, Movie App, and the external services it depends on.
 
 ### Container diagram
 
-[This](c4/container-diagram.svg) shows how the Vue browser application, ASP.NET Core API, and PostgreSQL database work together.
+[The container diagram](c4/container-diagram.svg) shows how the Vue browser application, ASP.NET Core API, and PostgreSQL database work together.
 
 ## Frontend sketches
 
