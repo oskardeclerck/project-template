@@ -24,6 +24,11 @@ public sealed class GetMoviesQuery(QueryContextBase queryContext) : IGetMoviesQu
 
         int totalRecords = await movies.CountAsync();
 
+        if (pagination.Offset >= totalRecords)
+        {
+            return new PagedResult<MovieData>(pagination, totalRecords, []);
+        }
+
         List<MovieData> items = await movies
             .OrderBy(movie => movie.Title)
             .ThenBy(movie => movie.Id)

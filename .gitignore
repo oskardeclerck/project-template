@@ -23,3 +23,10 @@
 
 # Frontend: local environment configuration
 /frontend/.env*.local
+
+# Terraform: local state, provider cache and plans
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan

@@ -3,12 +3,12 @@
 ## Quick start
 
 1. Install the Terraform version declared in the selected root, [staging](envs/staging/versions.tf) or [production](envs/prod/versions.tf). GitHub Actions uses Terraform 1.17.2.
-2. Ask the repository and Azure owners to complete the [environment setup](../docs/runbooks/environment-setup.md) for the intended root. Verify access to its remote state and the intended subscription before running operations against it.
+2. Ask the repository and Azure owners to complete the [environment setup](../docs/runbooks/environment-setup.md) for the intended root. Confirm the subscription and verify access to the matching state key before running Terraform.
 3. Review the matching environment’s plan in [Infra Check](../.github/workflows/infra-check.yml). Use the [release strategy](../docs/runbooks/release-strategy.md) for deployment.
 
 ## Configuration
 
-`envs/staging` and `envs/prod` are separate Terraform roots. Each root defines its remote state, providers, environment values, and module wiring. [Environment setup](../docs/runbooks/environment-setup.md) lists the GitHub variables, secrets, and Azure prerequisites.
+`envs/staging` and `envs/prod` are separate Terraform roots. Each root defines its remote state, providers, environment values, and module wiring. Commit each root’s provider lock file when updating providers. [Environment setup](../docs/runbooks/environment-setup.md) lists the GitHub variables, secrets, and Azure prerequisites.
 
 ## Checks
 

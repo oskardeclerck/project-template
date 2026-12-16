@@ -8,6 +8,7 @@ using Infrastructure.Persistence.EntityFramework.Repositories.Movies;
 using Infrastructure.Persistence.EntityFramework.UnitOfWork;
 using Main.Modules.Shared.Extensions;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Main.Modules.Persistence;
 
@@ -69,12 +70,13 @@ public static class EntityFrameworkServices
     private static string BuildPostgresConnectionString(IConfiguration configuration)
     {
         string connectionString = configuration.GetRequiredString("Database:ConnectionString");
-        string username = configuration.GetRequiredString("Database:Username");
-        string password = configuration.GetRequiredString("Database:Password");
+        NpgsqlConnectionStringBuilder builder = new(connectionString)
+        {
+            Username = configuration.GetRequiredString("Database:Username"),
+            Password = configuration.GetRequiredString("Database:Password")
+        };
 
-        return connectionString
-            .Replace("{username}", username)
-            .Replace("{password}", password);
+        return builder.ConnectionString;
     }
 
     private static IServiceCollection AddRepositories(this IServiceCollection services)

@@ -1,5 +1,9 @@
+data "cloudflare_zone" "production" {
+  zone_id = var.cloudflare_zone_id
+}
+
 locals {
-  cloudflare_hostname = "${var.cloudflare_subdomain_name}.${var.cloudflare_apex_domain_name}"
+  cloudflare_hostname = "${var.cloudflare_subdomain_name}.${data.cloudflare_zone.production.name}"
 }
 
 module "azure_static_web_app" {

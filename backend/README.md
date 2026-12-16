@@ -29,7 +29,7 @@
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Set in the ignored `backend/config/postgres.env` file before initializing the Docker volume. Use `database` for the default database name. |
 | `Database:Provider` | `PostgreSQL`, configured in [appsettings.Development.json](src/Main/appsettings.Development.json). |
 | `Database:Username`, `Database:Password` | User secrets matching the local PostgreSQL credentials. |
-| `Database:ConnectionString` | Defaults to `localhost:5432` and database `database`. Keep the `{username}` and `{password}` placeholders if overriding the host, port, or database. |
+| `Database:ConnectionString` | Defaults to `localhost:5432` and database `database`. The API takes the credentials from the separate username and password settings. |
 | `WebApi:Cors:Origins` | Development allows the frontend at `http://localhost:5173`. |
 
 For hosted settings, see [environment setup](../docs/runbooks/environment-setup.md).
@@ -44,6 +44,6 @@ dotnet test backend/Backend.sln --configuration Release
 
 ## Troubleshooting
 
-- **PostgreSQL cannot start.** Run `docker compose -f backend/config/docker-compose.yml logs postgres`. Check Docker is running, the environment file exists, and port 5432 is available.
+- **PostgreSQL cannot start.** Run `docker compose -f backend/config/docker-compose.yml logs postgres`. Confirm that Docker is running, the environment file exists, and port 5432 is available.
 - **The API reports a connection or authentication error.** Check that PostgreSQL is healthy and its database and credentials match the API settings. PostgreSQL uses the existing credentials when it starts from an already initialized volume.
 - **The frontend cannot reach the API.** Check `http://localhost:5024/health/readiness` directly and confirm the frontend origin is the one configured for development.

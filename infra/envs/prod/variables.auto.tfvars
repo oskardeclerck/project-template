@@ -38,6 +38,5 @@ azure_linux_web_app_service_plan_sku_name = "B1"
 azure_linux_web_app_name                  = "project-template-prod-lwa"
 azure_linux_web_app_dotnet_version        = "10.0"
 
-cloudflare_zone_id          = "b6c5345dffafbc8a07f246f43ef7b5af"
-cloudflare_apex_domain_name = "oskardeclerck.com"
-cloudflare_subdomain_name   = "application1"
+cloudflare_zone_id        = "b6c5345dffafbc8a07f246f43ef7b5af"
+cloudflare_subdomain_name = "application1"

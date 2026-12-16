@@ -2,7 +2,7 @@
 
 ## Quick start
 
-1. Install Node.js 24.12 or later in the Node 24 series to match CI, then start the [backend](../backend/README.md#quick-start). Check that `http://localhost:5024/api/movies` returns the catalog.
+1. Install Node.js 24.12 or later in the Node 24 series to match CI. Start the [backend](../backend/README.md#quick-start) and check that `http://localhost:5024/api/movies` returns the catalog.
 2. Run `npm ci` in the `frontend/` directory.
 3. In the same directory, run `npm run dev` and open `http://localhost:5173/movies`.
 
@@ -11,7 +11,7 @@
 | Setting | Value |
 | --- | --- |
 | `VITE_API_BASE_URL` | `http://localhost:5024/api` in [development](.env.development) and `/api` in the [production build](.env.production). |
-| Node.js | [package.json](package.json) accepts `^22.18.0 \|\| >=24.12.0`. GitHub Actions uses Node.js 24. |
+| Node.js | [package.json](package.json) accepts Node.js 22.18 or later in the Node 22 series, or Node.js 24.12 and later. GitHub Actions uses Node.js 24. |
 
 Vite exposes the API URL in the browser bundle. [Vite environment variables and modes](https://vite.dev/guide/env-and-mode).
 

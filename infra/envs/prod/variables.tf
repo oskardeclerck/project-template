@@ -200,12 +200,6 @@ variable "cloudflare_zone_id" {
   nullable    = false
 }
 
-variable "cloudflare_apex_domain_name" {
-  description = "The apex domain name in Cloudflare."
-  type        = string
-  nullable    = false
-}
-
 variable "cloudflare_subdomain_name" {
   description = "The subdomain name in Cloudflare."
   type        = string

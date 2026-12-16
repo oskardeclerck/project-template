@@ -6,7 +6,7 @@ Movie App owns its catalog in PostgreSQL 18. The [Movies schema](../schema.svg) 
 
 | Field | Role in the catalog |
 | --- | --- |
-| ID | Stable identity used by detail pages and by edits or deletions. |
+| ID | Stable identifier used to open, edit, or delete a movie. |
 | Title | Display name and title-search input. Different films can share a title. |
 | Description | Short synopsis shown on the details page. |
 | Genre | Single text label describing the film. |
@@ -17,7 +17,7 @@ Movie App owns its catalog in PostgreSQL 18. The [Movies schema](../schema.svg) 
 
 - The application generates a UUID-backed `MovieId`. PostgreSQL stores it as `text` and enforces a unique, non-null primary key. Each movie record is independent.
 - Every column is required. PostgreSQL enforces field types and declared text limits. The [Movie domain model](../../../../backend/src/Domain/Movies/Movie.cs) also rejects blank text and durations outside 1–600 minutes.
-- The write context commits creates, updates, and deletes. Delete removes the row from the catalog. The read context uses the same table for both the detail view and the paged list.
+- The write context commits new rows, changes, and deletions. The read context uses the same table for the movie list and details.
 - The list filters by a case-insensitive title substring and orders by title, then ID. It counts and retrieves rows in separate queries, so a concurrent write can affect the count or page between reads.
 
 ## Initial collection
@@ -26,7 +26,7 @@ The [collection migration](../../../../backend/src/Infrastructure/Persistence/En
 
 ## Representative check
 
-Search for `spirited` and open *Spirited Away* using the ID returned by the list. Add another film with complete metadata and reopen it by its generated ID. Editing the duration to 0 is rejected before the write. After deletion, a fresh detail request for that ID returns `404`.
+Search for `spirited` and open *Spirited Away* using the ID returned by the list. Add a movie with complete metadata and open it by its generated ID. Setting its duration to zero minutes leaves the stored row unchanged. Deleting the movie makes subsequent detail requests for that ID return `404`.
 
 ## Legend
 
