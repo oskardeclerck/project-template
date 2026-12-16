@@ -101,7 +101,6 @@ jobs:
 
       - name: Run plan
         env:
-          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_PLAN_API_TOKEN }}
-          # Write-only and ephemeral; do not expose the real deployment password to a PR.
-          TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: 'PlanOnly-NotADeploymentPassword-42!'
-        run: terraform plan -input=false -lock-timeout=5m
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: ${{ secrets.AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD }}
+        run: terraform plan -input=false
