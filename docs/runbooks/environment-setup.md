@@ -27,8 +27,25 @@ The repository maintainer creates the `staging` and `prod` environments. Allow o
 
 The workflows pass the database password to Terraform. Terraform stores it in Key Vault and configures App Service with a reference to that secret. The App Service settings include `Database__Provider`, `Database__ConnectionString`, `Database__Username`, and `Database__Password`. The frontend receives its public API path at build time.
 
+## Plan environments (setup required)
+
+Create `staging-plan` and `prod-plan` separately from `staging` and `prod`. Do not reuse deployment identities, tokens, or real database passwords. Configure the plan environments to allow pull request merge refs and `main` only, require independent approval of the exact candidate before releasing credentials, prevent self-review and admin bypass, and keep untrusted fork PRs away from authenticated jobs. If the repository plan cannot enforce this review gate, use a separately trusted planning service instead. Keep the existing deployment environment restrictions unchanged.
+
+| Name | Store as | Scope and source |
+| --- | --- | --- |
+| `AZURE_PLAN_CLIENT_ID` | Variable | Each plan environment; distinct Entra application with federation for that exact plan environment. |
+| `CLOUDFLARE_PLAN_API_TOKEN` | Secret | `prod-plan` only; read access to the target zone, DNS records and redirect rules. |
+| `PLAN_ENABLED` | Variable | Each plan environment; set to `true` only after all prerequisites below are verified. |
+
+Before enabling plans:
+
+- Give each planning identity only the resource/provider read operations needed to calculate its own plan, with narrowly scoped state access and required state locking. The two current state keys share a container; verify that neither planning identity can read or mutate the other environment's state. Do not copy deployment grants. Remote state can contain deployment credentials, including the Static Web App API key, so treat approval of access to it as privileged even when the identity is read-only.
+- The current Key Vault module derives its administrative access policy from the executing identity. Before enabling a distinct plan identity, make the desired deployment principal an explicit stable configuration input shared by plan and apply, so a plan does not propose changing the Key Vault administrator to the planner. Verify the provider's refresh permissions, including sensitive resource reads. Do not grant write or deployment permissions just to make the plan pass.
+- Terraform uses a non-secret placeholder for the write-only ephemeral database password when planning. The actual deployment password stays exclusively in deployment environments; verify the placeholder satisfies provider validation and that the write-only version controls the expected change.
+- Verify exact-ref approval enforcement and access boundaries before setting `PLAN_ENABLED`. Require `validate`, `plan (staging)` and `plan (prod)` in addition to the frontend and backend checks on `main`. Until setup is complete, the plan jobs deliberately fail closed and the pull request cannot merge.
+
 ## Verify the first plan
 
-1. Confirm the repository, environment, state key, and subscription before beginning. The [infrastructure workflow](../../.github/workflows/infra-check.yml) runs Terraform init, validate, and plan for both environments on qualifying infrastructure changes.
+1. Confirm the repository, environment, state key, and subscription before beginning. The [infrastructure workflow](../../.github/workflows/infra-check.yml) runs Terraform init, validate, and plan for both environments on every pull request to `main` and on relevant infrastructure pushes to `main`, never on a tag push.
 2. Open each environment’s job and check that Azure login, state initialization, validation, and planning succeed. Review the complete plan, including unexpected replacements or deletions. The plan jobs perform no apply.
 3. For the first staging deployment, use the [release strategy](release-strategy.md). Use the review URL to verify the catalog workflow and confirm the staging destroy job succeeds. Verify production DNS and HTTPS only after a production release.
