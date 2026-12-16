@@ -14,7 +14,7 @@ public class GetMoviesTests
 
     private const string ValidTitle = "Title";
     private const string ValidDescription = "Description";
-    private const string ValidGenre = "Genra";
+    private const string ValidGenre = "Genre";
     private const int ValidDuration = 120;
     private static readonly DateOnly ValidReleaseDate = new(2026, 1, 1);
     private readonly MovieData _existingMovie;
@@ -109,12 +109,30 @@ public class GetMoviesTests
     }
 
     [Fact]
+    public async Task Execute_WithLargePageNumber_ShouldGetEmptyPage()
+    {
+        // Arrange
+        const int inputPageNumber = 1_073_741_825;
+        const int inputPageSize = 4;
+        GetMoviesInput input = new(ValidTitle, inputPageNumber, inputPageSize);
+
+        // Act
+        PagedResult<MovieData> result = await _useCase.Execute(input);
+
+        // Assert
+        Assert.Empty(result.Items);
+        Assert.Equal(inputPageNumber, result.Pagination.PageNumber);
+        Assert.Equal(1, result.TotalRecords);
+        Assert.Equal(1, result.TotalPages);
+    }
+
+    [Fact]
     public async Task Execute_WithInvalidPageNumber_ShouldThrowValidationException()
     {
         // Arrange
         const int inputPageNumber = Pagination.MinPageNumber - 1;
         const int inputPageSize = 1;
-        GetMoviesInput input = new(ValidTitle, 0, 1);
+        GetMoviesInput input = new(ValidTitle, inputPageNumber, inputPageSize);
 
         // Act & Assert
         await Assert.ThrowsAsync<ValidationException>(async () => await _useCase.Execute(input));

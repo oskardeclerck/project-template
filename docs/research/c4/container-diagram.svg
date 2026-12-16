@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="545" viewBox="0 0 1000 545" role="img" aria-labelledby="title description">
+  <title id="title">Container diagram</title>
+  <desc id="description">Hosted runtime from the browser to the database. The local browser calls the API directly.</desc>
+  <rect width="1000" height="545" fill="#ffffff"/>
+  <g font-family="Arial, sans-serif" fill="#17212b">
+    <text x="32" y="46" font-size="26" font-weight="700">Container diagram</text>
+    <text x="32" y="74" font-size="15">Hosted runtime from the browser to the database. The local browser calls the API directly.</text>
+    <path d="M206 117 H968 V314 H726 V409 H206 Z" fill="#ffffff" stroke="#67727e" stroke-dasharray="6 4"/>
+    <text x="226" y="146" font-size="17" font-weight="700">Movie App</text>
+    <rect x="32" y="209" width="146" height="96" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="105.0" y="235" font-size="17" font-weight="700" text-anchor="middle">Visitor</text>
+    <text x="105.0" y="257" font-size="14" text-anchor="middle">[Person]</text>
+    <text x="105.0" y="279" font-size="14" text-anchor="middle">Web browser</text>
+    <rect x="226" y="207" width="220" height="100" rx="4" fill="#eaf3fa" stroke="#67727e"/>
+    <text x="336.0" y="233" font-size="17" font-weight="700" text-anchor="middle">Movie web app</text>
+    <text x="336.0" y="255" font-size="14" text-anchor="middle">[Container · Vue / TypeScript]</text>
+    <text x="336.0" y="277" font-size="14" text-anchor="middle">Served by Static Web Apps</text>
+    <rect x="491" y="207" width="206" height="100" rx="4" fill="#eaf3fa" stroke="#67727e"/>
+    <text x="594.0" y="233" font-size="17" font-weight="700" text-anchor="middle">Movies API</text>
+    <text x="594.0" y="255" font-size="14" text-anchor="middle">[Container · ASP.NET Core]</text>
+    <text x="594.0" y="277" font-size="14" text-anchor="middle">Runs on Azure App Service</text>
+    <rect x="752" y="207" width="196" height="100" rx="4" fill="#eaf3fa" stroke="#67727e"/>
+    <text x="850.0" y="233" font-size="17" font-weight="700" text-anchor="middle">Movie catalog</text>
+    <text x="850.0" y="255" font-size="14" text-anchor="middle">[Database · PostgreSQL]</text>
+    <text x="850.0" y="277" font-size="14" text-anchor="middle">Stores movie records</text>
+    <text x="174" y="193" font-size="14" text-anchor="middle">HTTPS</text>
+    <text x="469" y="193" font-size="14" text-anchor="middle">/api · JSON</text>
+    <text x="726" y="193" font-size="14" text-anchor="middle">SQL · private network</text>
+    <path d="M178 256 H226" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M218 252 L226 256 L218 260" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M446 256 H491" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M483 252 L491 256 L483 260" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M697 256 H752" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M744 252 L752 256 L744 260" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <rect x="750" y="321" width="198" height="76" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="849.0" y="347" font-size="17" font-weight="700" text-anchor="middle">Azure Key Vault</text>
+    <text x="849.0" y="369" font-size="14" text-anchor="middle">[External system]</text>
+    <path d="M594 307 V361 H750" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M742 357 L750 361 L742 365" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="350" y="386" font-size="14">Resolves database password using managed identity</text>
+    <text x="32" y="456" font-size="15" font-weight="700">Legend</text>
+    <text x="32" y="478" font-size="14">Dashed line marks the system boundary. Blue boxes are applications or data stores. Gray boxes are external.</text>
+    <text x="32" y="498" font-size="14">Arrows point toward the service called. API means application programming interface.</text>
+    <text x="32" y="518" font-size="14">HTTPS is secure HTTP, JSON is the API payload format, and SQL is the database query language.</text>
+  </g>
+</svg>

@@ -1,152 +1,40 @@
-# Release Strategy
+# Release strategy
 
-## Purpose
+Use this procedure to take a reviewed change from a GitHub issue to a tagged production release. The repository maintainer verifies the [environment setup](environment-setup.md) before the first deployment.
 
-This document defines how changes move from an issue to production in this repository.
+## From issue to pull request
 
-The goal of the release strategy is to:
-- keep every code change traceable to an issue
-- verify changes before they reach production
-- review changes in staging before production
-- keep documentation aligned with released behavior
-- make production releases reproducible through stable tags
-- make rollback possible by releasing a previous tagged version
-- make production destruction possible when needed
+1. Create or select a GitHub issue and use its **Development** section to create a branch from `main`. Check out that branch and make the change.
+2. Run the checks for the areas you changed. See the [backend tests](../../backend/README.md#tests), [frontend checks](../../frontend/README.md#checks), and [infrastructure checks](../../infra/README.md#checks). For user-facing changes, exercise the affected catalog flow locally.
+3. Open a pull request against `main` and link the issue. Review the diff, wait for the applicable [backend](../../.github/workflows/backend-check.yml), [frontend](../../.github/workflows/frontend-check.yml), and [infrastructure](../../.github/workflows/infra-check.yml) checks, then merge. Those workflows exclude Markdown-only changes in their code areas.
 
-Release work should remain small, reviewable, and easy to trace from issue to pull request to tag.
+## Review a candidate in staging
 
----
+1. A qualifying push to `main` runs [Release and Destroy Staging](../../.github/workflows/release-and-destroy-staging.yml) using the pushed commit. Qualifying paths include the staging workflow, backend, frontend, staging Terraform root, and shared modules. Markdown-only changes in those areas are excluded. For a manual run, choose the intended tag as the workflow ref and enter `RELEASE-AND-DESTROY-STAGING`. [GitHub manual workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
+2. After deployment, the approval job opens a GitHub issue with the commit SHA and Azure Static Web Apps URL. Open the catalog at that URL, search for `spirited`, and open *Spirited Away* to verify the frontend and linked API together. For changes to editing, create, update, and delete a disposable movie. Record the review result with the commit SHA.
+3. When staging can be removed, the configured approver comments `approved` on the issue. Verify that the destroy job succeeds. Record acceptance of the release candidate separately. If the review uncovers a defect, file a linked issue and review the fix in staging.
 
-# Issue-Based Development Flow
+The staging workflow shares one concurrency group and one staging state. The approval job uses the GitHub Actions default job timeout of 360 minutes. A timeout, cancellation, or failed deployment can leave resources running because teardown depends on a successful approval job. [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idtimeout-minutes).
 
-All [feature](../../.github/ISSUE_TEMPLATE/feature.md) and [bug](../../.github/ISSUE_TEMPLATE/bug.md) work starts with an issue.
+### Recover interrupted staging
 
-The normal development flow is:
+1. In GitHub Actions, identify the latest run that could have changed staging. Check the last successful step, the checkout SHA, and whether a later run is active or queued.
+2. Review the staging state and matching Azure resource group if apply may have started. If the candidate still needs review, rerun the applicable failed jobs while their prerequisites and deployment outputs are valid. Otherwise review the same commit in a fresh staging run.
+3. If resources remain and the review is finished, coordinate cleanup with the infrastructure maintainer. With no competing run, inspect a destroy plan using the matching staging configuration, identity, and state. After approval, complete cleanup and verify that the managed staging resources are gone. The existing workload resource group and shared state storage are bootstrap resources.
 
-1. Create a [feature](../../.github/ISSUE_TEMPLATE/feature.md) or [bug](../../.github/ISSUE_TEMPLATE/bug.md) issue.
-2. Create a branch from the issue.
-3. Do the work on that branch.
-4. Open a pull request.
-5. Wait for all required checks to pass in [Frontend Check](../../.github/workflows/frontend-check.yml), [Backend Check](../../.github/workflows/backend-check.yml), and [Infra Check](../../.github/workflows/infra-check.yml), when those workflows apply to the changed files.
-6. Merge the pull request into `main`.
+## Tag and release production
 
-Avoid mixing unrelated changes into a release. Unrelated features, bug fixes, documentation updates, and maintenance work should use separate issues and pull requests.
+1. Select the reviewed commit from `main`. Choose a `vMAJOR.MINOR.PATCH` tag. Use a major version for breaking changes, a minor version for backward-compatible features, and a patch version for fixes. Create an annotated tag at the reviewed SHA and push it. Keep published tags fixed.
+2. Review production infrastructure and database changes for that revision. Check the backend settings at the tag before dispatching against an older revision. The workflow initializes Terraform from the selected checkout.
+3. Dispatch [Release Prod](../../.github/workflows/release-prod.yml) using the tag as the workflow ref and enter `RELEASE-PROD`. Check that the run used the intended tag and completed the backend and frontend deploy steps.
+4. Verify the canonical URL over HTTPS, the redirect from the short hostname, and a catalog search and detail request through the deployed frontend. Record the tagged version in the [changelog](../../CHANGELOG.md) using the actual tag date.
 
----
+## Recover a failed production release
 
-# Staging Review Flow
+Inspect the last successful workflow step to determine whether Terraform, the backend, or the frontend was already updated. If retrying the same release, use the same tag and verify both deployments afterward.
 
-Pull requests run the applicable checks. After merge, a push to `main` starts [Release and Destroy Staging](../../.github/workflows/release-and-destroy-staging.yml) when it changes the frontend, backend, staging Terraform root, shared Terraform modules, or the staging workflow itself.
+For an application rollback, dispatch **Release Prod** with a previous known-good tag after reviewing that tag’s Terraform state coordinates and compatibility with the current database schema. The backend applies pending migrations at startup. Redeploying code leaves the database at its current migration level. Use an agreed database recovery point when data or schema recovery is needed. [Azure PostgreSQL backup and restore](https://learn.microsoft.com/en-us/azure/postgresql/backup-restore/concepts-backup-restore).
 
-The same workflow can also be triggered manually with `RELEASE-AND-DESTROY-STAGING` as the confirmation input.
+## Decommission production
 
-When the workflow runs automatically, it releases the triggering `main` commit.
-
-When the workflow runs manually, select the tag that should be released as the workflow ref.
-
-The staging workflow creates a review issue that includes the staging environment URL.
-
-Review the released code through that staging URL.
-
-When staging review is complete, add the approval comment on the review issue to confirm that the staging environment may be destroyed.
-
-The staging workflow destroys the staging environment after the approval is given.
-
----
-
-# Staging Bug Flow
-
-If a bug is found during staging review, create a new [bug issue](../../.github/ISSUE_TEMPLATE/bug.md) and fix it through the same issue-based flow.
-
-The staging bug flow is:
-
-1. Create a [bug issue](../../.github/ISSUE_TEMPLATE/bug.md) describing the staging problem.
-2. Create a branch from that issue.
-3. Fix the bug on the branch.
-4. Open a pull request.
-5. Wait for all required checks to pass in [Frontend Check](../../.github/workflows/frontend-check.yml), [Backend Check](../../.github/workflows/backend-check.yml), and [Infra Check](../../.github/workflows/infra-check.yml), when those workflows apply to the changed files.
-6. Merge the pull request into `main`.
-7. Review the updated release in staging through [Release and Destroy Staging](../../.github/workflows/release-and-destroy-staging.yml).
-8. Add the approval comment on the review issue to confirm that the staging environment may be destroyed.
-
-Do not continue the production release until staging has been reviewed successfully.
-
----
-
-# Version Number Strategy
-
-This repository uses semantic versioning in a practical way.
-
-Use the version format `vMAJOR.MINOR.PATCH`.
-
-Increase the `MAJOR` version for large changes, such as a redesign of the application, major architecture changes or breaking changes.
-
-When the `MAJOR` version increases, reset `MINOR` and `PATCH` to `0`.
-
-Increase the `MINOR` version for small changes, such as a new feature.
-
-When the `MINOR` version increases, reset `PATCH` to `0`.
-
-Increase the `PATCH` version for very small changes, such as bug fixes, small corrections, documentation-only release fixes, or safe maintenance changes.
-
-When the `PATCH` version increases, only increment the patch number.
-
----
-
-# Tagging Strategy
-
-Release tags must use the format `v0.0.0`.
-
-Tags are created only after all code and documentation changes for the version are merged into `main`.
-
-The release tag must point to the exact commit from `main` approved in staging.
-
-Never move or overwrite an existing release tag. Tags are release records and must stay stable after creation.
-
----
-
-# Production Release Flow
-
-After staging approval, create the new release tag on the commit of the approved staging review, even if `main` has advanced.
-
-Then manually trigger [Release Prod](../../.github/workflows/release-prod.yml).
-
-Select the new tag as the workflow ref.
-
-Use `RELEASE-PROD` as the workflow confirmation input.
-
-The workflow releases that exact tagged version to production.
-
-The production release should always come from a tag, not from an untagged branch commit.
-
----
-
-# Rollback Strategy
-
-A previous production version can be restored by manually running [Release Prod](../../.github/workflows/release-prod.yml) again.
-
-Select a previous stable tag as the workflow ref, for example `v1.0.0`.
-
-Use `RELEASE-PROD` as the workflow confirmation input.
-
-The workflow releases the exact code from that tag.
-
-This works best when tags are stable and never moved after creation.
-
----
-
-# Production Destroy Flow
-
-Production should only be destroyed when the production environment must intentionally be removed.
-
-Before destroying production, confirm that the production release is no longer needed and that the impact is understood.
-
-Then manually trigger [Destroy Prod](../../.github/workflows/destroy-prod.yml).
-
-Use `DESTROY-PROD` as the workflow confirmation input.
-
-The workflow destroys the production infra for the current production environment.
-
-Do not use the production destroy workflow as a rollback mechanism. Use [Release Prod](../../.github/workflows/release-prod.yml) with a previous stable tag when a previous production version should be restored.
-
-Destroying production is a destructive operation and should be treated as a high-risk action.
+Use [Destroy Prod](../../.github/workflows/destroy-prod.yml) when the environment is being retired. Confirm the selected ref, state, and resources to remove, and verify any required backups before entering `DESTROY-PROD`. The workflow runs Terraform destroy against the production root in the selected checkout. After it succeeds, verify the managed Azure resources and Cloudflare records were removed.

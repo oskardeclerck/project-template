@@ -56,29 +56,29 @@ namespace Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         new
                         {
                             Id = "ade4a1d1-0450-44ac-a04f-9c1f4a2a6b4d",
-                            Description = "Description of movie 1",
-                            Duration = 120,
-                            Genre = "Genre of movie 1",
-                            ReleaseDate = new DateOnly(2026, 1, 1),
-                            Title = "Movie 1"
+                            Description = "A linguist is recruited to communicate with visitors whose spacecraft have appeared around the world.",
+                            Duration = 116,
+                            Genre = "Science fiction",
+                            ReleaseDate = new DateOnly(2016, 11, 11),
+                            Title = "Arrival"
                         },
                         new
                         {
                             Id = "3ddfdfd5-c608-48b7-b74f-926a1a6bcf4a",
-                            Description = "Description of movie 2",
-                            Duration = 120,
-                            Genre = "Genre of movie 2",
-                            ReleaseDate = new DateOnly(2026, 1, 1),
-                            Title = "Movie 2"
+                            Description = "A young girl takes a job in a bathhouse for spirits while looking for a way to free her parents.",
+                            Duration = 125,
+                            Genre = "Animation",
+                            ReleaseDate = new DateOnly(2001, 7, 20),
+                            Title = "Spirited Away"
                         },
                         new
                         {
                             Id = "6a2d695e-f606-43de-b583-4196a1c60d75",
-                            Description = "Description of movie 3",
-                            Duration = 120,
-                            Genre = "Genre of movie 3",
-                            ReleaseDate = new DateOnly(2026, 1, 1),
-                            Title = "Movie 3"
+                            Description = "A hotel concierge and his lobby boy become entangled in a dispute over a valuable painting.",
+                            Duration = 100,
+                            Genre = "Comedy",
+                            ReleaseDate = new DateOnly(2014, 3, 7),
+                            Title = "The Grand Budapest Hotel"
                         });
                 });
 #pragma warning restore 612, 618

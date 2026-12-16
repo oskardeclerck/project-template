@@ -29,10 +29,10 @@ public sealed record Pagination
             throw new ValidationException($"{nameof(PageSize)} must be between {MinPageSize} and {MaxPageSize}.");
         }
 
-        int offset = (effectivePageNumber - 1) * effectivePageSize;
+        long offset = (long)(effectivePageNumber - 1) * effectivePageSize;
 
         PageNumber = effectivePageNumber;
         PageSize = effectivePageSize;
-        Offset = offset;
+        Offset = (int)Math.Min(offset, int.MaxValue);
     }
 }

@@ -16,19 +16,18 @@ public sealed class MovieRepository(DomainContextBase domainContextBase) : IMovi
         return Optional.Of(movie);
     }
 
-    public async Task Save(Movie entity)
+    public Task Save(Movie entity)
     {
-        bool entityExists = await domainContextBase.Movies
-            .AsNoTracking()
-            .AnyAsync(m => m.Id == entity.Id);
-
-        if (entityExists)
+        if (domainContextBase.Entry(entity).State == EntityState.Detached)
+        {
+            domainContextBase.Movies.Add(entity);
+        }
+        else
         {
             domainContextBase.Movies.Update(entity);
-            return;
         }
 
-        domainContextBase.Movies.Add(entity);
+        return Task.CompletedTask;
     }
 
     public Task Remove(Movie entity)
