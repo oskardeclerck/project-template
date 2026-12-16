@@ -6,7 +6,7 @@ Use this procedure to take a reviewed change from a GitHub issue to a tagged pro
 
 1. Create or select a GitHub issue and use its **Development** section to create a branch from `main`. Check out that branch and make the change.
 2. Run the checks for the areas you changed. See the [backend tests](../../backend/README.md#tests), [frontend checks](../../frontend/README.md#checks), and [infrastructure checks](../../infra/README.md#checks). For user-facing changes, exercise the affected catalog flow locally.
-3. Open a pull request against `main` and link the issue. Review the diff, wait for the applicable [backend](../../.github/workflows/backend-check.yml), [frontend](../../.github/workflows/frontend-check.yml), and [infrastructure](../../.github/workflows/infra-check.yml) checks, then merge. Those workflows exclude Markdown-only changes in their code areas.
+3. Open a pull request against `main` and link the issue. Review the diff and wait for all three required checks: [Backend Check](../../.github/workflows/backend-check.yml), [Frontend Check](../../.github/workflows/frontend-check.yml), and [Infra Check](../../.github/workflows/infra-check.yml). Every pull request runs these checks, including documentation-only changes. Resolve outstanding review conversations and obtain an independent approving review before merging. Terraform formatting and validation run without cloud credentials on pull requests; authenticated Terraform plans run on qualifying pushes to `main`.
 
 ## Review a candidate in staging
 
