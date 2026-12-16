@@ -35,7 +35,7 @@ jobs:
   release-staging:
     if: >-
       ${{ github.event_name == 'push' ||
-          (github.event_name == 'workflow_dispatch' && inputs.confirm_release_and_destroy == 'RELEASE-AND-DESTROY-STAGING' && github.ref_type == 'tag') }}
+          (github.event_name == 'workflow_dispatch' && inputs.confirm_release_and_destroy == 'RELEASE-AND-DESTROY-STAGING' && startsWith(github.ref, 'refs/tags/v')) }}
 
     runs-on: ubuntu-latest
 
@@ -50,10 +50,12 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js (frontend)
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -68,7 +70,7 @@ jobs:
         run: npm run build
 
       - name: Setup .NET (backend)
-        uses: actions/setup-dotnet@v6.1.0
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
@@ -81,14 +83,14 @@ jobs:
         run: dotnet publish src/Main/Main.csproj --configuration Release --output "$RUNNER_TEMP/published-backend" --no-restore
 
       - name: Login to Azure
-        uses: Azure/login@v3.1.0
+        uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           client-id: ${{ vars.AZURE_CLIENT_ID }}
 
       - name: Setup Terraform (infra)
-        uses: hashicorp/setup-terraform@v4.0.1
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
 
@@ -114,7 +116,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Deploy to Azure Linux Web App (backend infra)
-        uses: Azure/webapps-deploy@v3.0.8
+        uses: Azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
         with:
           app-name: ${{ steps.read-terraform-outputs.outputs.azure_linux_web_app_name }}
           package: ${{ runner.temp }}/published-backend
@@ -141,7 +143,7 @@ jobs:
 
     steps:
       - name: Wait for manual approval
-        uses: trstringer/manual-approval@v1.13.1
+        uses: trstringer/manual-approval@fa642940caf8412403569b28b2db4a1df08a83a3 # v1.13.1
         with:
           secret: ${{ github.TOKEN }}
           approvers: ${{ vars.STAGING_APPROVERS || github.repository_owner }}
@@ -165,17 +167,19 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Login to Azure
-        uses: Azure/login@v3.1.0
+        uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           client-id: ${{ vars.AZURE_CLIENT_ID }}
 
       - name: Setup Terraform (infra)
-        uses: hashicorp/setup-terraform@v4.0.1
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
 

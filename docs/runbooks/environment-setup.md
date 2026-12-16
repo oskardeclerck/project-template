@@ -15,7 +15,7 @@ Both roots target Azure West Europe. Use the exact resource group, storage accou
 
 ## GitHub configuration
 
-The repository maintainer creates the `staging` and `prod` environments. Check that their deployment policies allow the intended branch or tag and that GitHub Issues is available for the staging teardown approval. The workflows declare `id-token: write` for Azure federation. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) requests `issues: write` and defaults to the repository owner. Set the optional repository variable `STAGING_APPROVERS` to a comma-separated list of GitHub usernames to choose different approvers. For a repository owned by an organization, configure an individual approver with access to the repository.
+The repository maintainer creates the `staging` and `prod` environments. Allow only `main` and `v*` tags for staging and only `v*` tags for production. Keep GitHub Issues available for the staging teardown approval. The workflows declare `id-token: write` for Azure federation. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) requests `issues: write` and defaults to the repository owner. Set the optional repository variable `STAGING_APPROVERS` to a comma-separated list of GitHub usernames to choose different approvers. For a repository owned by an organization, configure an individual approver with access to the repository.
 
 | Name | Store as | Scope and source |
 | --- | --- | --- |

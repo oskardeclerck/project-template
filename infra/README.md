@@ -4,7 +4,7 @@
 
 1. Install the Terraform version declared in the selected root, [staging](envs/staging/versions.tf) or [production](envs/prod/versions.tf). GitHub Actions uses Terraform 1.17.2.
 2. Ask the repository and Azure owners to complete the [environment setup](../docs/runbooks/environment-setup.md) for the intended root. Confirm the subscription and verify access to the matching state key before running Terraform.
-3. Review the matching environment’s authenticated plan after a qualifying push to `main` in [Infra Check](../.github/workflows/infra-check.yml). Use the [release strategy](../docs/runbooks/release-strategy.md) for deployment.
+3. Review the matching environment’s authenticated plan after a qualifying push to `main` for staging or a `v*` tag push for production in [Infra Check](../.github/workflows/infra-check.yml). Use the [release strategy](../docs/runbooks/release-strategy.md) for deployment.
 
 ## Configuration
 
@@ -12,7 +12,7 @@
 
 ## Checks
 
-From the repository root, run `terraform fmt -check -recursive infra`. [Infra Check](../.github/workflows/infra-check.yml) checks formatting and initializes and validates both roots without cloud credentials on every pull request. Authenticated Terraform plans run only after a qualifying push to `main`.
+From the repository root, run `terraform fmt -check -recursive infra`. [Infra Check](../.github/workflows/infra-check.yml) checks formatting and initializes and validates both roots without cloud credentials on every pull request. Authenticated Terraform plans run for staging on qualifying pushes to `main` and for production on pushes of `v*` tags.
 
 ## Troubleshooting
 
