@@ -1,5 +1,7 @@
 # Research
 
+This research covers Movie App, the working reference implementation included in the Project Template.
+
 ## Concept description
 
 Movie App provides a shared film catalog. The main workflow starts with a title search in the paginated movie list and leads to a details page with the movie’s synopsis, genre, running time, and release date. The catalog supports adding, editing, and deleting movies. Browsing and editing are available without signing in.
