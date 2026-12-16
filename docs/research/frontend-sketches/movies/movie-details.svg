@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="424" height="624" viewBox="0 0 424 624" role="img" aria-labelledby="title description">
+  <title id="title">Movie details</title>
+  <desc id="description">Review a film’s synopsis, genre, duration, and release date.</desc>
+  <rect width="424" height="624" fill="#ffffff"/>
+  <g font-family="Arial, sans-serif" fill="#17212b">
+    <text x="32" y="46" font-size="26" font-weight="700">Movie details</text>
+    <text x="32" y="74" font-size="14">Review a film’s synopsis, genre, duration, and release date.</text>
+    <g transform="translate(-349 -20)">
+    <rect x="399" y="114" width="322" height="365" rx="4" fill="#ffffff" stroke="#67727e"/>
+    <text x="415" y="141" font-size="14">/movies/{id}</text>
+    <path d="M399 155 H721" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="415" y="184" font-size="19" font-weight="700">Movie details</text>
+    <text x="415" y="211" font-size="14">Back to movies</text>
+    <path d="M415 214 h84" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="415" y="246" font-size="17" font-weight="700">Spirited Away</text>
+    <text x="415" y="271" font-size="14">A girl searches for her parents in a spirit world.</text>
+    <text x="415" y="302" font-size="14">Genre · Animation</text>
+    <text x="415" y="329" font-size="14">Duration · 125 minutes</text>
+    <text x="415" y="356" font-size="14">Release date · 2001-07-20</text>
+    <rect x="415" y="390" width="111" height="28" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="424" y="409" font-size="14">Update movie</text>
+    <rect x="537" y="390" width="108" height="28" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="546" y="409" font-size="14">Delete movie</text>
+    </g>
+    <text x="32" y="480" font-size="14">Update movie opens the prefilled form.</text>
+    <text x="32" y="502" font-size="14">A successful deletion returns to the list.</text>
+    <text x="32" y="524" font-size="14">Use “Try loading movie details again” if loading fails.</text>
+    <text x="32" y="556" font-size="15" font-weight="700">Legend</text>
+    <text x="32" y="580" font-size="14">Underlined labels are links. Shaded outlines are controls.</text>
+    <text x="32" y="600" font-size="14">{id} is the movie identifier.</text>
+  </g>
+</svg>

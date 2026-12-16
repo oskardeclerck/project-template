@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="424" height="624" viewBox="0 0 424 624" role="img" aria-labelledby="title description">
+  <title id="title">Movie list</title>
+  <desc id="description">Search the catalog and open a film’s details.</desc>
+  <rect width="424" height="624" fill="#ffffff"/>
+  <g font-family="Arial, sans-serif" fill="#17212b">
+    <text x="32" y="46" font-size="26" font-weight="700">Movie list</text>
+    <text x="32" y="74" font-size="14">Search the catalog and open a film’s details.</text>
+    <g transform="translate(18 -20)">
+    <rect x="32" y="114" width="322" height="365" rx="4" fill="#ffffff" stroke="#67727e"/>
+    <text x="48" y="141" font-size="14">/movies</text>
+    <path d="M32 155 H354" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="48" y="184" font-size="19" font-weight="700">Movies</text>
+    <rect x="48" y="199" width="110" height="28" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="57" y="218" font-size="14">Create movie</text>
+    <text x="48" y="250" font-size="14">Search movies</text>
+    <rect x="48" y="257" width="190" height="28" rx="4" fill="#ffffff" stroke="#67727e"/>
+    <text x="58" y="276" font-size="14">spirited</text>
+    <rect x="248" y="257" width="78" height="28" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="257" y="276" font-size="14">Search</text>
+    <text x="48" y="309" font-size="14">Clear search</text>
+    <path d="M48 312 h72" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="48" y="346" font-size="14">Spirited Away</text>
+    <path d="M48 349 h78" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <rect x="48" y="390" width="80" height="28" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="57" y="409" font-size="14">Previous</text>
+    <text x="138" y="409" font-size="14">Page 1 of 1</text>
+    <rect x="222" y="390" width="55" height="28" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="231" y="409" font-size="14">Next</text>
+    <text x="48" y="448" font-size="14">Items per page</text>
+    <rect x="152" y="429" width="48" height="28" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="161" y="448" font-size="14">20</text>
+    </g>
+    <text x="32" y="480" font-size="14">Select a title to open its details.</text>
+    <text x="32" y="502" font-size="14">Clear search restores the full list.</text>
+    <text x="32" y="524" font-size="14">Use “Try loading movies again” if loading fails.</text>
+    <text x="32" y="556" font-size="15" font-weight="700">Legend</text>
+    <text x="32" y="580" font-size="14">Underlined labels are links.</text>
+    <text x="32" y="600" font-size="14">Shaded outlines are controls.</text>
+  </g>
+</svg>

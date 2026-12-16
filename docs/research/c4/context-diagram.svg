@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="570" viewBox="0 0 1000 570" role="img" aria-labelledby="title description">
+  <title id="title">Context diagram</title>
+  <desc id="description">The film catalog, the people who use it, and its external services.</desc>
+  <rect width="1000" height="570" fill="#ffffff"/>
+  <g font-family="Arial, sans-serif" fill="#17212b">
+    <text x="32" y="46" font-size="26" font-weight="700">Context diagram</text>
+    <text x="32" y="74" font-size="15">The film catalog, the people who use it, and its external services.</text>
+    <rect x="32" y="228" width="230" height="92" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="147.0" y="254" font-size="17" font-weight="700" text-anchor="middle">Visitor</text>
+    <text x="147.0" y="276" font-size="14" text-anchor="middle">[Person]</text>
+    <text x="147.0" y="298" font-size="14" text-anchor="middle">Browses and manages movies</text>
+    <rect x="361" y="217" width="285" height="114" rx="4" fill="#eaf3fa" stroke="#67727e"/>
+    <text x="503.5" y="243" font-size="17" font-weight="700" text-anchor="middle">Movie App</text>
+    <text x="503.5" y="265" font-size="14" text-anchor="middle">[Software system]</text>
+    <text x="503.5" y="287" font-size="14" text-anchor="middle">Searches and manages films</text>
+    <text x="503.5" y="305" font-size="14" text-anchor="middle">in a shared catalog</text>
+    <rect x="735" y="106" width="233" height="92" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="851.5" y="132" font-size="17" font-weight="700" text-anchor="middle">Cloudflare</text>
+    <text x="851.5" y="154" font-size="14" text-anchor="middle">[External system]</text>
+    <text x="851.5" y="176" font-size="14" text-anchor="middle">Production DNS and redirect</text>
+    <rect x="735" y="228" width="233" height="92" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="851.5" y="254" font-size="17" font-weight="700" text-anchor="middle">Microsoft Azure</text>
+    <text x="851.5" y="276" font-size="14" text-anchor="middle">[External system]</text>
+    <text x="851.5" y="298" font-size="14" text-anchor="middle">Hosting and managed services</text>
+    <rect x="735" y="350" width="233" height="92" rx="4" fill="#f5f6f7" stroke="#67727e"/>
+    <text x="851.5" y="376" font-size="17" font-weight="700" text-anchor="middle">GitHub Actions</text>
+    <text x="851.5" y="398" font-size="14" text-anchor="middle">[External system]</text>
+    <text x="851.5" y="420" font-size="14" text-anchor="middle">Checks, releases and teardown</text>
+    <path d="M262 274 H361" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M353 270 L361 274 L353 278" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="311.5" y="264" font-size="13" text-anchor="middle">Uses in browser</text>
+    <path d="M646 243 H696 V153 H735" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M727 149 L735 153 L727 157" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="651" y="137" font-size="14">Uses DNS</text>
+    <path d="M646 274 H735" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M727 270 L735 274 L727 278" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="654" y="264" font-size="14">Runs on</text>
+    <path d="M735 395 H698 V303 H646" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <path d="M654 299 L646 303 L654 307" fill="none" stroke="#525c66" stroke-width="1.5"/>
+    <text x="706" y="341" font-size="14">Checks and releases</text>
+    <text x="32" y="515" font-size="15" font-weight="700">Legend</text>
+    <text x="32" y="537" font-size="14">Blue identifies the system in scope. Gray identifies people and external systems.</text>
+    <text x="32" y="557" font-size="14">Arrows point from the actor or system initiating each labeled relationship. DNS means Domain Name System.</text>
+  </g>
+</svg>
