@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   validate:
-    name: Infra Check
+    name: validate
     runs-on: ubuntu-latest
 
     steps:
@@ -43,7 +43,7 @@ jobs:
           terraform validate
 
   plan:
-    name: Infra Plan (${{ matrix.environment }})
+    name: plan (${{ matrix.environment }})
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: validate
     runs-on: ubuntu-latest
