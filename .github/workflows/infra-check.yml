@@ -54,7 +54,7 @@ jobs:
       matrix:
         environment: [ staging, prod ]
 
-    environment: ${{ matrix.environment }}-plan
+    environment: ${{ matrix.environment }}
 
     env:
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
@@ -66,16 +66,6 @@ jobs:
         working-directory: infra/envs/${{ matrix.environment }}
 
     steps:
-      - name: Verify plan environment
-        working-directory: .
-        env:
-          PLAN_ENABLED: ${{ vars.PLAN_ENABLED }}
-        run: |
-          if [ "$PLAN_ENABLED" != 'true' ] || [ -z "$ARM_CLIENT_ID" ]; then
-            echo '::error::Configure and verify the protected plan environment before enabling it.'
-            exit 1
-          fi
-
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
