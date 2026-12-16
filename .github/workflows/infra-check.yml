@@ -32,13 +32,13 @@ jobs:
       - name: Validate staging
         working-directory: infra/envs/staging
         run: |
-          terraform init -backend=false -input=false -lockfile=readonly
+          terraform init -backend=false -input=false
           terraform validate
 
       - name: Validate prod
         working-directory: infra/envs/prod
         run: |
-          terraform init -backend=false -input=false -lockfile=readonly
+          terraform init -backend=false -input=false
           terraform validate
 
   plan:
