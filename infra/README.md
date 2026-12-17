@@ -6,7 +6,7 @@ Terraform describes the Azure resources that host the Movie App example and the 
 
 1. Install Terraform 1.17.2, the version used in GitHub Actions. See the [staging](envs/staging/versions.tf) and [production](envs/prod/versions.tf) version constraints.
 2. Run the credential-free local checks below. These do not connect to the deployment state or create cloud resources.
-3. For authenticated plans or deployments, ask the repository and Azure owners to complete [environment setup](../docs/runbooks/environment-setup.md) for the intended project. Use a PR to trigger the full CI check and [release strategy](../docs/runbooks/release-strategy.md) for deployments. Do not initialize a copied configuration against the template's deployment state.
+3. For authenticated plans or deployments, ask the repository and Azure owners to complete [environment setup](../docs/runbooks/environment-setup.md) for the intended project. Use a PR to trigger the full CI check and [release strategy](../docs/runbooks/release-strategy.md) for deployments and teardown. Release Prod uses a version tag; Destroy Prod uses `main` and the real production state, with manual approval. Do not initialize a copied configuration against the template's deployment state.
 
 ## Configuration
 

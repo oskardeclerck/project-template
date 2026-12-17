@@ -3,9 +3,6 @@ name: Frontend Check
 on:
   pull_request:
     branches: [ main ]
-  push:
-    branches: [ main ]
-    paths: [ .github/workflows/frontend-check.yml, frontend/**, '!frontend/**/*.md' ]
 
 permissions:
   contents: read
