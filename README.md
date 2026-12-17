@@ -27,7 +27,7 @@ The [research summary](docs/research/research.md) describes the example's requir
 | --- | --- | --- |
 | Backend | [Backend README](backend/README.md) | [Backend architecture](backend/ARCHITECTURE.md) |
 | Frontend | [Frontend README](frontend/README.md) | [Frontend architecture](frontend/ARCHITECTURE.md) |
-| Infrastructure | [Infrastructure README](infra/README.md) | [Deployment architecture](infra/ARCHITECTURE.md) |
+| Infrastructure | [Infrastructure README](infra/README.md) | [Infrastructure architecture](infra/ARCHITECTURE.md) |
 
 ## Project management and releases
 

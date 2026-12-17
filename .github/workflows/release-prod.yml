@@ -30,6 +30,8 @@ jobs:
 
     env:
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      STATE_STORAGE_ACCOUNT: ${{ vars.AZURE_STATE_STORAGE_ACCOUNT_NAME }}
+      TERRAFORM_VERSION: 1.17.2
 
     defaults:
       run:
@@ -79,10 +81,24 @@ jobs:
       - name: Setup Terraform (infra)
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
-          terraform_version: 1.17.2
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
 
       - name: Run init (infra)
         run: terraform init -input=false
+
+      - name: Record pending production release
+        run: |
+          test -n "$STATE_STORAGE_ACCOUNT"
+          jq -e --arg account "$STATE_STORAGE_ACCOUNT" \
+            '.backend.type == "azurerm" and .backend.config.storage_account_name == $account and .backend.config.container_name == "tfstate" and .backend.config.key == "prod.tfstate"' \
+            .terraform/terraform.tfstate > /dev/null
+          jq -n --arg tag "$GITHUB_REF_NAME" --arg sha "$(git rev-parse HEAD)" \
+            --arg version "$TERRAFORM_VERSION" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            '{status: "release-in-progress", tag: $tag, sha: $sha, terraform_version: $version, run_id: $run, run_attempt: $attempt}' \
+            > "$RUNNER_TEMP/prod-release.json"
+          az storage blob upload --account-name "$STATE_STORAGE_ACCOUNT" --container-name tfstate \
+            --name prod-release.json --file "$RUNNER_TEMP/prod-release.json" --auth-mode login \
+            --overwrite true --only-show-errors --output none
 
       - name: Run apply (infra)
         env:
@@ -116,3 +132,10 @@ jobs:
           output_location: ""
           skip_app_build: true
           skip_api_build: true
+
+      - name: Record completed production release
+        run: |
+          jq '.status = "released"' "$RUNNER_TEMP/prod-release.json" > "$RUNNER_TEMP/prod-release-completed.json"
+          az storage blob upload --account-name "$STATE_STORAGE_ACCOUNT" --container-name tfstate \
+            --name prod-release.json --file "$RUNNER_TEMP/prod-release-completed.json" --auth-mode login \
+            --overwrite true --only-show-errors --output none
