@@ -22,21 +22,25 @@ env:
 
 jobs:
   destroy-prod:
-    if: ${{ inputs.confirm_destroy == 'DESTROY-PROD' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+    if: ${{ inputs.confirm_destroy == 'DESTROY-PROD' && startsWith(github.ref, 'refs/tags/v') }}
 
     runs-on: ubuntu-latest
 
-    environment: prod-destroy
+    environment: prod
 
     env:
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-      STATE_STORAGE_ACCOUNT: ${{ vars.AZURE_STATE_STORAGE_ACCOUNT_NAME }}
 
     defaults:
       run:
         working-directory: infra/envs/prod
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Login to Azure
         uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
@@ -44,68 +48,16 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           client-id: ${{ vars.AZURE_CLIENT_ID }}
 
-      - name: Read deployed production release
-        id: deployed-release
-        working-directory: ${{ runner.temp }}
-        run: |
-          test -n "$STATE_STORAGE_ACCOUNT"
-          az storage blob download --account-name "$STATE_STORAGE_ACCOUNT" --container-name tfstate \
-            --name prod-release.json --file "$RUNNER_TEMP/prod-release.json" --auth-mode login \
-            --only-show-errors --output none
-          jq -e '.status == "released"' "$RUNNER_TEMP/prod-release.json" > /dev/null || {
-            echo "Production does not have a completed release record. Reconcile the actual state before destroying."
-            exit 1
-          }
-          tag=$(jq -er '.tag | strings | select(startswith("v"))' "$RUNNER_TEMP/prod-release.json")
-          git check-ref-format "refs/tags/$tag"
-          sha=$(jq -er '.sha | strings | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/prod-release.json")
-          version=$(jq -er '.terraform_version | strings | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' "$RUNNER_TEMP/prod-release.json")
-          {
-            printf 'tag=%s\n' "$tag"
-            printf 'sha=%s\n' "$sha"
-            printf 'terraform_version=%s\n' "$version"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Checkout deployed release
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/tags/${{ steps.deployed-release.outputs.tag }}
-          persist-credentials: false
-
-      - name: Verify deployed commit
-        env:
-          RELEASE_SHA: ${{ steps.deployed-release.outputs.sha }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
-          printf 'Destroying reviewed production revision: %s\n' "$RELEASE_SHA"
-
       - name: Setup Terraform (infra)
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
-          terraform_version: ${{ steps.deployed-release.outputs.terraform_version }}
+          terraform_version: 1.17.2
 
       - name: Run init (infra)
         run: terraform init -input=false
-
-      - name: Verify production state and record pending destruction
-        run: |
-          jq -e --arg account "$STATE_STORAGE_ACCOUNT" \
-            '.backend.type == "azurerm" and .backend.config.storage_account_name == $account and .backend.config.container_name == "tfstate" and .backend.config.key == "prod.tfstate"' \
-            .terraform/terraform.tfstate > /dev/null
-          jq '.status = "destroy-in-progress"' "$RUNNER_TEMP/prod-release.json" > "$RUNNER_TEMP/prod-destroy-pending.json"
-          az storage blob upload --account-name "$STATE_STORAGE_ACCOUNT" --container-name tfstate \
-            --name prod-release.json --file "$RUNNER_TEMP/prod-destroy-pending.json" --auth-mode login \
-            --overwrite true --only-show-errors --output none
 
       - name: Run destroy (infra)
         env:
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: ${{ secrets.AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD }}
         run: terraform destroy -auto-approve -input=false
-
-      - name: Record completed production destruction
-        run: |
-          jq '.status = "destroyed"' "$RUNNER_TEMP/prod-release.json" > "$RUNNER_TEMP/prod-destroy-completed.json"
-          az storage blob upload --account-name "$STATE_STORAGE_ACCOUNT" --container-name tfstate \
-            --name prod-release.json --file "$RUNNER_TEMP/prod-destroy-completed.json" --auth-mode login \
-            --overwrite true --only-show-errors --output none

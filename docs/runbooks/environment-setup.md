@@ -14,8 +14,7 @@ An environment in GitHub is a named group of variables, secrets and access rules
 | `prod-plan` | `infra/envs/prod` | Automatically check the proposed production infrastructure; read-only. |
 | `staging` | `infra/envs/staging` | Deploy a temporary review environment and destroy it after review. |
 | `staging-destroy` | None | Require manual approval before the separate staging destroy job can start. |
-| `prod` | `infra/envs/prod` | Deploy production from a selected release tag without a second approval. |
-| `prod-destroy` | Recorded production revision | Destroy the deployed production environment after manual approval. |
+| `prod` | `infra/envs/prod` | Deploy or destroy the real production environment after manual approval. |
 
 ## Azure prerequisites
 
@@ -31,7 +30,7 @@ The Azure subscription administrator prepares the following **before** the first
 
 A Microsoft Entra app registration identifies a workload. Its service principal is the identity that receives Azure permissions. GitHub authenticates with OpenID Connect (OIDC), which exchanges a GitHub identity token for temporary Azure access without a stored client secret. There is no long-lived Azure password for GitHub to store or rotate.
 
-In **Microsoft Entra ID → App registrations**, the Azure identity administrator creates four separate app registrations (two deployment identities and two plan identities). For each, configure a GitHub federated credential that matches the actual repository and exact GitHub environment. Use the actual subject format for that repository, including GitHub owner/repository identifiers if its subject uses them. Do not reuse the template's federation in a copied repository. Use the same OIDC method for all four. Add a second federated credential to the production deployment app for the exact `prod-destroy` environment subject (in addition to `prod`). This uses the same production service principal and existing roles, so the matching Terraform configuration and Key Vault policy remain consistent; it does not grant PR code production access. Separate staging, production and planning identities let the owner scope access by workload group and revoke individual identities; the two production operations deliberately share one principal behind distinct environment rules. State permissions also depend on the assigned container scopes; the two deployment identities share the `tfstate` container, while the two plan identities each have access only to their respective planning container. [GitHub OIDC in Azure](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure).
+In **Microsoft Entra ID → App registrations**, the Azure identity administrator creates four separate app registrations (two deployment identities and two plan identities). For each, configure a GitHub federated credential that matches the actual repository and exact GitHub environment. Use the actual subject format for that repository, including GitHub owner/repository identifiers if its subject uses them. Do not reuse the template's federation in a copied repository. Use the same OIDC method for all four. Separate identities let the owner scope access by operation and workload group and revoke one identity independently. State permissions also depend on the assigned container scopes; the two deployment identities share the `tfstate` container, while the two plan identities each have access only to their respective planning container. [GitHub OIDC in Azure](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure).
 
 | Identity | Required permission scope |
 | --- | --- |
@@ -41,10 +40,6 @@ In **Microsoft Entra ID → App registrations**, the Azure identity administrato
 | `project-template-gha-prod-plan` | `Reader` on the production workload group and `Storage Blob Data Reader` on `tfplan-prod` only. |
 
 Grant the deployment identities only the permissions the infrastructure and deployment steps need; do not grant subscription-wide write access. For the planning identities, do not add workload mutation permissions, state write permissions or access to the deployment state's current or historical blobs. Use a project-specific identity name for each copied project. Verify the app registrations, their federated credentials and their assigned roles at the exact resource group or container scope in **Access control (IAM)**. [Container-scoped blob permissions](https://learn.microsoft.com/azure/storage/common/storage-auth-aad-rbac-cli).
-
-## Production release record
-
-Release Prod maintains `prod-release.json` as a separate non-secret metadata blob inside the private `tfstate` container. It records the selected tag, commit SHA, Terraform version and operation status. No manual seed is needed: the workflow creates the record before the first production apply. Destroy Prod only uses a completed record to find the matching release, even if `main` has changed or old workflow runs have been removed. The record is not a substitute for Terraform state or a backup. It inherits the existing shared deployment container’s access scope; planning identities cannot read it. Preserve it alongside the deployment state and use the [release strategy](release-strategy.md#decommission-production) for interrupted operations.
 
 ## Planning access and state
 
@@ -92,26 +87,23 @@ Create two separate Cloudflare **Account API tokens**, scoped only to the intend
 | Production deployment | Zone Read, DNS Write, Dynamic URL Redirects Write. |
 | Production plan | Zone Read, DNS Read, Dynamic URL Redirects Read. |
 
-The plan token can inspect DNS and redirects without being able to change them. Limiting both tokens to one zone protects unrelated domains. Staging uses the default Azure hostname and does not need a Cloudflare token, as a temporary review site does not need a permanent custom domain. Store the production deployment token in `prod` and `prod-destroy`, and the read-only token in `prod-plan`, as GitHub environment secrets, not in this repository. Verify the permission and zone summary in Cloudflare, and rotate or revoke tokens according to the project owner's policy. [Cloudflare Single Redirects](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/).
+The plan token can inspect DNS and redirects without being able to change them. Limiting both tokens to one zone protects unrelated domains. Staging uses the default Azure hostname and does not need a Cloudflare token, as a temporary review site does not need a permanent custom domain. Store the tokens only as GitHub environment secrets in the correct environments, not in this repository. Verify the permission and zone summary in Cloudflare, and rotate or revoke tokens according to the project owner's policy. [Cloudflare Single Redirects](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/).
 
 ## GitHub environments
 
-The repository owner creates the six environments under **Settings → Environments**. Choose **Selected branches and tags**, using the following exact settings, and disable administrator bypass of protection rules:
+The repository owner creates the five environments under **Settings → Environments**. Choose **Selected branches and tags**, using the following exact settings, and disable administrator bypass of protection rules:
 
 | Environment | Allowed ref rules | Manual approval |
 | --- | --- | --- |
-| `staging-plan` | Branch pattern `refs/pull/*/merge` | None |
-| `prod-plan` | Branch pattern `refs/pull/*/merge` | None |
+| `staging-plan` | Branch `main`; branch pattern `refs/pull/*/merge` | None |
+| `prod-plan` | Branch `main`; branch pattern `refs/pull/*/merge` | None |
 | `staging` | Branch `main`; tag pattern `v*` | None; the workflow waits for approval in `staging-destroy` before teardown. |
 | `staging-destroy` | Branch `main`; tag pattern `v*` | Required reviewer; the sole developer can approve their own run. |
-| `prod` | Tag pattern `v*` only | None; manual tag dispatch with `RELEASE-PROD` is the release decision. |
-| `prod-destroy` | Branch `main` only | Required reviewer; the sole developer can approve their own run. |
+| `prod` | Tag pattern `v*` only | Required reviewer; the sole developer can approve their own run. |
 
-The `refs/pull/*/merge` rule allows GitHub's temporary PR merge reference to use the plan environments. The deployment environments exclude those references because proposed PR code must not receive deployment credentials. Staging is automatic for review convenience. Production releases are explicitly started on an immutable tag; there is no second approval. Destruction requires a separate approval because it can remove data and infrastructure. Set **Prevent self-review** off on `prod-destroy` and `staging-destroy` so the sole developer can approve these operations. The plan jobs use `deployment: false`, so they do not create deployment records; separate environments are what allow them to run without the deployment approval rules. The separate `prod-destroy` environment gives only the approved protected `main` workflow access to the production deployment credentials for teardown. Repository review rules are different; see [repository protection](project-management.md#repository-protection).
+The `refs/pull/*/merge` rule allows GitHub's temporary PR merge reference to use the plan environments. Although `main` is also allowed, the CI workflows run only on pull requests. The deployment environments exclude those references because proposed PR code must not receive deployment credentials. Staging is automatic for review convenience; production requires deliberate approval because it serves real users. Leave **Prevent self-review** disabled on `prod` and `staging-destroy` so the sole developer can approve deliberate environment operations. The plan jobs use `deployment: false`, so they do not create deployment records; separate environments are what allow them to run without the deployment approval rules. Production still requires manual approval before credentials are released. Repository review rules are different; see [repository protection](project-management.md#repository-protection).
 
-Configure **Required reviewers** on `staging-destroy` and select the sole developer as reviewer. Leave its variables and secrets empty. Verify that this environment exists and has those rules before enabling staging releases; referencing an unconfigured environment in a workflow does not automatically add approval protection. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) has no repository token permissions and does not connect to Azure. GitHub waits for approval before starting the job, and the actual destroy job continues to use the existing `staging` environment and identity. Keeping the approval separate allows automatic deployment and explicit destruction approval without a polling action or issue. Do not set `deployment: false` on this gate: it uses GitHub's native deployment review. Protect the workflow on `main` and release tags; this is a workflow-level approval, not a separate Azure authorization for destruction. [Reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments).
-
-Configure **Required reviewers** on `prod-destroy` too, with only the sole developer as reviewer and no administrator bypass. Set its production deployment client ID and secrets as shown below. Before disabling the reviewer on `prod` in an existing repository, first merge the new workflows, configure and verify the separate `prod-destroy` environment and federation, and ensure no existing release tags contain an older Destroy Prod workflow using `prod`. An old immutable tag with such a workflow could otherwise destroy production without the separate approval. Keep the existing protection until this migration is safe. For a fresh repository, create release tags only from reviewed commits containing the new workflow contract.
+Configure **Required reviewers** on `prod` and `staging-destroy` and select the sole developer as reviewer. For `staging-destroy`, leave its variables and secrets empty. Verify that this environment exists and has those rules before enabling staging releases; referencing an unconfigured environment in a workflow does not automatically add approval protection. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) has no repository token permissions and does not connect to Azure. GitHub waits for approval before starting the job, and the actual destroy job continues to use the existing `staging` environment and identity. Keeping the approval separate allows automatic deployment and explicit destruction approval without a polling action or issue. Do not set `deployment: false` on this gate: it uses GitHub's native deployment review. Protect the workflow on `main` and release tags; this is a workflow-level approval, not a separate Azure authorization for destruction. [Reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments).
 
 The workflows declare `id-token: write` for Azure federation. This permission allows a job to request an OIDC identity token; it does not grant Azure resource write access. Azure decides access from the identity's assigned roles.
 
@@ -123,12 +115,11 @@ Variables are for identifiers and other non-secret configuration; secrets are fo
 | --- | --- | --- |
 | `AZURE_TENANT_ID` | Variable | Repository. Directory (tenant) ID from Microsoft Entra. |
 | `AZURE_SUBSCRIPTION_ID` | Variable | Repository. ID of the chosen Azure subscription. |
-| `AZURE_STATE_STORAGE_ACCOUNT_NAME` | Variable | Repository. Name of the shared state storage account; match the production `backend.tf`. The production workflows use it to store and read the private release record. |
-| `AZURE_CLIENT_ID` | Variable | `staging`, `prod`, `prod-destroy`. Application (client) ID of the corresponding deployment app registration; `prod-destroy` uses the same ID as `prod`. |
+| `AZURE_CLIENT_ID` | Variable | `staging`, `prod`. Application (client) ID of the corresponding deployment app registration. |
 | `AZURE_PLAN_CLIENT_ID` | Variable | `staging-plan`, `prod-plan`. Application (client) ID of the corresponding planning app registration. |
 | `AZURE_DEPLOYMENT_PRINCIPAL_OBJECT_ID` | Variable | `staging-plan`, `prod-plan`. **Service principal object ID** of the matching deployment identity (find it in Enterprise applications), not the plan identity or application/client ID. |
-| `AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD` | Secret | `staging`, `prod`, `prod-destroy`. Unique administrator password for the corresponding PostgreSQL server; `prod-destroy` uses the current production value. |
-| `CLOUDFLARE_API_TOKEN` | Secret | `prod`, `prod-destroy`. The zone-scoped deployment token. |
+| `AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD` | Secret | `staging`, `prod`. Unique administrator password for the corresponding PostgreSQL server. |
+| `CLOUDFLARE_API_TOKEN` | Secret | `prod`. The zone-scoped deployment token. |
 | `CLOUDFLARE_PLAN_API_TOKEN` | Secret | `prod-plan`. The separate read-only zone token. |
 
 The plan uses a non-secret placeholder for the write-only database password input (a value Terraform does not retain as ordinary state). This lets Terraform evaluate the configuration without giving PR code the real database password. The supplied deployment service principal object ID ensures that the intended Key Vault access policy targets the deployment identity instead of the read-only plan identity. The deployment workflows use their own authenticated identities and actual database passwords. Review the password version separately when rotating credentials.
@@ -138,11 +129,11 @@ During release, Terraform stores the database password in Key Vault and configur
 ## Readiness at a glance
 
 - **Local development:** requires the local tooling and setup instructions only, not cloud credentials.
-- **Authenticated CI:** requires repository protection, the six environments, verified identities, state and tokens. All five PR checks must actually pass.
+- **Authenticated CI:** requires repository protection, the five environments, verified identities, state and tokens. All five PR checks must actually pass.
 - **Ongoing production:** requires the accepted application, review and release protections, real live-state plan architecture as above, and approved data, access and recovery decisions. A configured environment or an empty-state plan is not evidence that a real deployment succeeded.
 
 ## Verify the first plan
 
-1. Check the repository ownership, six environments, subscription, state keys, role assignments, variables and secret names. In GitHub, open a pull request against `main` and verify all five [automatic checks](release-strategy.md#automatic-checks).
+1. Check the repository ownership, five environments, subscription, state keys, role assignments, variables and secret names. In GitHub, open a pull request against `main` and verify all five [automatic checks](release-strategy.md#automatic-checks).
 2. Inspect both Infra Check plan jobs. Azure login, Terraform init, validation and planning must all succeed without manual approval. Read the plan and investigate unexpected changes. For the empty template, a plan proposes creating resources; it does not apply them. If a job fails, consult [infrastructure troubleshooting](../../infra/README.md#troubleshooting) rather than giving it deployment access.
-3. When a staging release is appropriate, follow [release strategy](release-strategy.md#review-a-candidate-in-staging) and verify teardown after review. Check production DNS and HTTPS only after an authorized production release. The initial template's empty-state checks must not be interpreted as validation of a running environment.
+3. When a staging release is appropriate, follow [release strategy](release-strategy.md#review-a-candidate-in-staging) and verify teardown after review. Check production DNS and HTTPS only after an approved production release. The initial template's empty-state checks must not be interpreted as validation of a running environment.
