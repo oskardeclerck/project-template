@@ -1,10 +1,10 @@
 # Research
 
-This research covers Movie App, the working reference implementation included in the Project Template.
+This research covers Movie App, the working reference implementation included in Project Template. It explains how the example was designed and gives future teams a model for documenting their own decisions. The stories and sketches below describe the example; they are not issues or sprint items preloaded on the reusable [Project board](https://github.com/users/oskardeclerck/projects/3). Use [project management](../runbooks/project-management.md) to plan a new project.
 
 ## Concept description
 
-Movie App provides a shared film catalog. The main workflow starts with a title search in the paginated movie list and leads to a details page with the movie’s synopsis, genre, running time, and release date. The catalog supports adding, editing, and deleting movies. Browsing and editing are available without signing in.
+Movie App provides a shared film catalog. The main workflow starts with a title search in the paginated movie list and leads to a details page with the movie’s synopsis, genre, running time, and release date. The catalog supports adding, editing, and deleting movies. Browsing and editing are available without signing in as part of this example. For a real application, decide who may view or change the data and implement the required authentication and authorization.
 
 ## User stories
 
@@ -21,13 +21,15 @@ The frontend sends catalog requests to the ASP.NET Core API, which reads and wri
 
 ## C4 diagrams
 
+The C4 diagrams show the example at two levels: its overall system context and the applications or data stores inside it.
+
 ### Context diagram
 
 [The context diagram](c4/context-diagram.svg) shows the visitor, Movie App, and the external services it depends on.
 
 ### Container diagram
 
-[The container diagram](c4/container-diagram.svg) shows how the Vue browser application, ASP.NET Core API, and PostgreSQL database work together.
+[The container diagram](c4/container-diagram.svg) shows how the Vue browser application, ASP.NET Core API, and PostgreSQL database work together. In C4, a container is an application or data store, not necessarily a Docker container.
 
 ## Frontend sketches
 

@@ -1,12 +1,14 @@
 # Technology choices
 
+These decisions explain the stack used by Movie App. Reassess them against the requirements of each new project rather than treating the entire example stack as mandatory.
+
 ## Application boundaries
 
 | Area | Decision and reason |
 | --- | --- |
 | Web UI | Vue 3, TypeScript, Vue Router, and Vite support a static single-page catalog with route-based film pages, shared form controls, and a typed API client. [Vue tooling guide](https://vuejs.org/guide/scaling-up/tooling). |
 | Backend | One ASP.NET Core application on .NET 10 handles film queries and updates. Keeping the catalog in one deployment fits its shared data and release lifecycle. [Microsoft .NET lifecycle](https://learn.microsoft.com/en-us/lifecycle/products/microsoft-net-and-net-core). |
-| Persistence | PostgreSQL 18 stores the collection. EF Core 10 and Npgsql implement the read and write ports. The same PostgreSQL major version is configured locally and on Azure. [EF Core 10 compatibility](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/whatsnew), [Azure PostgreSQL versions](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-supported-versions). |
+| Persistence | PostgreSQL 18 stores the collection. EF Core 10 and Npgsql connect the .NET application to the PostgreSQL database. The same PostgreSQL major version is configured locally and on Azure. [EF Core 10 compatibility](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/whatsnew), [Azure PostgreSQL versions](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-supported-versions). |
 | Hosting | Azure Static Web Apps Standard serves the frontend and links to Azure Linux App Service for requests under `/api`. App Service reaches PostgreSQL Flexible Server using virtual network integration and resolves its database password from Key Vault using a managed identity. [Azure linked App Service API](https://learn.microsoft.com/en-us/azure/static-web-apps/apis-app-service). |
 
 The [frontend architecture](../../../frontend/ARCHITECTURE.md) traces a search from the movie list to the API. The [backend architecture](../../../backend/ARCHITECTURE.md) traces requests through the use cases and persistence. The [backend dependencies](../../../backend/Directory.Packages.props), [frontend lockfile](../../../frontend/package-lock.json), and [Terraform constraints](../../../infra/envs/prod/versions.tf) record the selected versions.
@@ -25,7 +27,9 @@ Create and update requests contain the editable fields from the [Movies table](.
 
 ## Environments
 
-The [backend](../../../backend/README.md#quick-start) and [frontend](../../../frontend/README.md#quick-start) quick starts cover local development. The [deployment architecture](../../../infra/ARCHITECTURE.md) explains how Azure hosts the same frontend and API in staging and production. The [release strategy](../../runbooks/release-strategy.md) records the review steps, promotion by tag, and recovery procedures.
+Developers run the frontend, API and database locally. Staging is temporary and production is the live environment; Azure credentials for automatic plans are separate from release credentials.
+
+The [backend](../../../backend/README.md#quick-start) and [frontend](../../../frontend/README.md#quick-start) quick starts cover local development. The [deployment architecture](../../../infra/ARCHITECTURE.md) explains how Azure hosts the same frontend and API in staging and production. The [release strategy](../../runbooks/release-strategy.md) records CI checks, staging review, production releases by tag, and recovery procedures. [Environment setup](../../runbooks/environment-setup.md) explains the four GitHub environments and the template’s isolated planning state.
 
 ## Legend
 

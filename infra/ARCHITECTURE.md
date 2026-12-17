@@ -1,11 +1,17 @@
 # Architecture
 
-The [staging](envs/staging/main.tf) and [production](envs/prod/main.tf) roots assemble shared Terraform modules. Their Azure Blob Storage state keys are separate. Both roots deploy a Vue frontend, an ASP.NET Core API, and a private PostgreSQL database.
+The [staging](envs/staging/main.tf) and [production](envs/prod/main.tf) Terraform roots assemble shared modules. Both deploy the Vue frontend, ASP.NET Core API and private PostgreSQL database of the Movie App example, using separate workload resource groups and deployment state keys.
 
 ## Serving a movie details page
 
-Azure Static Web Apps serves the frontend. When a visitor opens a movie, Static Web Apps forwards the frontend’s `/api/movies/{id}` request to the linked Azure Linux App Service. App Service resolves the database password from Azure Key Vault using its user-assigned managed identity. The API connects to PostgreSQL Flexible Server through App Service’s virtual network integration and the private DNS zone.
+1. Azure Static Web Apps serves the web application. When a visitor opens a movie, the frontend sends a request to `/api/movies/{id}`. Static Web Apps forwards that request to the linked Azure Linux App Service hosting the backend.
+2. The backend obtains the database password through Azure Key Vault. It uses a managed identity (an Azure-provided identity for a service) to access the secret instead of storing the password in the app code.
+3. App Service connects to PostgreSQL Flexible Server using a private network and private DNS zone; the API reads the movie and returns its details to the browser.
 
 Staging uses the Static Web Apps default hostname. Production adds a Cloudflare-proxied short hostname and a redirect that preserves the path and query string. The canonical `www` hostname uses a DNS-only CNAME to Static Web Apps, where Azure manages the custom-domain binding.
 
-See the [container diagram](../docs/research/c4/container-diagram.svg) for runtime relationships and [environment setup](../docs/runbooks/environment-setup.md) for the infrastructure the workflows depend on.
+## Infrastructure management
+
+CI checks the desired configuration using the read-only identities and isolated planning snapshots. Only the release and destroy workflows use the deployment identities and actual deployment state, with normal locking. The two forms of state have different purposes: an empty snapshot is safe for planning this empty template, whereas the real state tracks resources that Terraform has created. See [planning access and state](../docs/runbooks/environment-setup.md#planning-access-and-state) for its limits and [release strategy](../docs/runbooks/release-strategy.md) for the deployment lifecycle.
+
+See the [container diagram](../docs/research/c4/container-diagram.svg) for runtime relationships and the [Infrastructure README](README.md) for checks and configuration.

@@ -1,40 +1,68 @@
 # Release strategy
 
-Use this procedure to take a reviewed change from a GitHub issue to a tagged production release. The repository maintainer verifies the [environment setup](environment-setup.md) before the first deployment.
+Use this runbook to take a change from a GitHub issue to a production release. The repository owner first completes [project management](project-management.md) and [environment setup](environment-setup.md).
+
+The intended path is: **Issue → feature branch → pull request → checks and review → merge to main → temporary staging review → tag → manual production release.**
 
 ## From issue to pull request
 
-1. Create or select a GitHub issue and use its **Development** section to create a branch from `main`. Check out that branch and make the change.
-2. Run the checks for the areas you changed. See the [backend tests](../../backend/README.md#tests), [frontend checks](../../frontend/README.md#checks), and [infrastructure checks](../../infra/README.md#checks). For user-facing changes, exercise the affected catalog flow locally.
-3. Open a pull request against `main` and link the issue. Review the diff and wait for all three check workflows: [Backend Check](../../.github/workflows/backend-check.yml), [Frontend Check](../../.github/workflows/frontend-check.yml), and [Infra Check](../../.github/workflows/infra-check.yml). Every pull request runs these workflows, including documentation-only changes. Terraform formatting and validation run without cloud credentials. The plans start automatically using the separate `staging-plan` and `prod-plan` environments. In the empty template they read isolated, empty state snapshots and fail if the corresponding workload group is populated; active projects need the live-state planning model described in [environment setup](environment-setup.md#review-and-access-controls). Require the frontend and backend jobs, `validate`, `plan (staging)` and `plan (prod)` to succeed before merging. Resolve outstanding review conversations and follow the PR review requirements in [environment setup](environment-setup.md#review-and-access-controls) before merging. All three check workflows also run on pushes to `main` when files in their respective areas or workflow change, excluding Markdown-only changes in those areas. None run on tag pushes.
+1. Select the issue in the Sprint backlog and create a branch from `main` using its **Development** section. Check out the branch, make the change, and update the documentation it affects.
+2. Run the relevant [backend tests](../../backend/README.md#tests), [frontend checks](../../frontend/README.md#checks), and [infrastructure checks](../../infra/README.md#checks). For user-facing changes, also try the affected flow locally.
+3. Push your branch, open a pull request (PR) against `main` and link the issue, for example with `Closes #<issue number>`. A PR is a request to merge proposed changes; it is not itself a deployment. Review the diff, resolve comments, and wait for all required checks below. Follow the [repository protection rules](project-management.md#repository-protection) before merging.
+
+## Automatic checks
+
+GitHub Actions runs CI (continuous integration) to catch problems before merging. These are the required job names and their purpose:
+
+| Workflow | Required check | What it does |
+| --- | --- | --- |
+| [Frontend Check](../../.github/workflows/frontend-check.yml) | `Frontend Check` | Installs npm dependencies, runs linting (code checks), type checking and builds the frontend. |
+| [Backend Check](../../.github/workflows/backend-check.yml) | `Backend Check` | Restores .NET dependencies, builds the API and runs the unit tests. |
+| [Infra Check](../../.github/workflows/infra-check.yml) | `validate` | Checks Terraform formatting and validates both configurations without cloud credentials. |
+| Infra Check | `plan (staging)` | After validation, computes the proposed staging resources with the read-only staging plan identity. |
+| Infra Check | `plan (prod)` | After validation, computes the proposed production resources with the read-only production plan identity and Cloudflare read token. |
+
+| Event | Frontend Check | Backend Check | Full Infra Check |
+| --- | --- | --- | --- |
+| PR opened or updated against `main` | Yes | Yes | Yes |
+| Relevant push to `main` (including a merge) | Frontend or its workflow changed | Backend or its workflow changed | Infrastructure or its workflow changed |
+| A `v*` tag is pushed | No | No | No |
+
+Every PR runs all five jobs, even for documentation-only changes. The path filters on `main` pushes exclude Markdown-only changes in the relevant code folders. The `plan` jobs run automatically in the separate `staging-plan` and `prod-plan` environments; they do not deploy anything or request approval. For this empty template, they compare the desired configuration against isolated empty state snapshots. See [planning access and state](environment-setup.md#planning-access-and-state) before using or adapting these checks for a project with actual infrastructure.
 
 ## Review a candidate in staging
 
-1. A qualifying push to `main` runs [Release and Destroy Staging](../../.github/workflows/release-and-destroy-staging.yml) using the pushed commit. No environment approval is required for staging release. Qualifying paths include the staging workflow, backend, frontend, staging Terraform root, and shared modules. Markdown-only changes in those areas are excluded. For a manual run, choose the intended tag as the workflow ref and enter `RELEASE-AND-DESTROY-STAGING`. [GitHub manual workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
-2. After deployment, the approval job opens a GitHub issue with the commit SHA and Azure Static Web Apps URL. Open the catalog at that URL, search for `spirited`, and open *Spirited Away* to verify the frontend and linked API together. For changes to editing, create, update, and delete a disposable movie. Record the review result with the commit SHA.
-3. When staging can be removed, the configured approver comments `approved` on the issue. This issue is the manual approval gate for staging destruction. Verify that the destroy job succeeds. Record acceptance of the release candidate separately. If the review uncovers a defect, file a linked issue and review the fix in staging.
+Staging is a temporary hosted copy of the application for checking the result with stakeholders. No production resources should be used for it.
 
-The staging workflow shares one concurrency group and one staging state. The approval job uses the GitHub Actions default job timeout of 360 minutes. A timeout, cancellation, or failed deployment can leave resources running because teardown depends on a successful approval job. [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idtimeout-minutes).
+1. A qualifying push to `main` starts [Release and Destroy Staging](../../.github/workflows/release-and-destroy-staging.yml) automatically. It triggers on changes to the staging workflow, backend, frontend, staging Terraform root or shared modules, excluding Markdown-only changes in those areas. For a manual run, choose the intended `v*` tag in **Run workflow** and enter `RELEASE-AND-DESTROY-STAGING`.
+2. The workflow builds the application, applies the staging Terraform configuration and deploys the backend and frontend. No staging environment approval is required. After successful deployment, the next job opens a GitHub issue containing the deployed commit SHA (its exact Git revision) and Azure Static Web Apps URL. Open the URL, test the agreed acceptance criteria and record the result. For Movie App, search for `spirited`, open *Spirited Away*, and, where relevant, create, update and delete a disposable movie.
+3. When the review is finished and the environment can safely be removed, the configured approver comments `approved` on that issue. This approves destruction, not production release. Verify that the destroy job succeeded and the staging resources have been removed. Record acceptance of the candidate separately; if the review found a defect, file a linked issue and review the fix.
+
+Staging and post-merge CI are separate workflows and may run concurrently. The five successful PR checks are the merge gate; the automatic staging deployment does not additionally wait for post-merge checks. In the empty template, staging must be destroyed before a new staging plan can pass against its empty snapshot. An infrastructure-changing merge can therefore race with the temporary deployment; if the staging plan detects live resources, finish staging review and teardown, then rerun the failed check. Do not bypass the check. For active projects, resolve this with trusted live-state planning before using the template as an ongoing release pipeline.
+
+The staging workflow allows one running environment operation at a time through its concurrency group. The manual issue approval job has GitHub's default job timeout of six hours (360 minutes). A timeout, cancellation or deployment failure can leave resources running because teardown requires a successful approval job. [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idtimeout-minutes).
 
 ### Recover interrupted staging
 
-1. In GitHub Actions, identify the latest run that could have changed staging. Check the last successful step, the checkout SHA, and whether a later run is active or queued.
-2. Review the staging state and matching Azure resource group if apply may have started. If the candidate still needs review, rerun the applicable failed jobs while their prerequisites and deployment outputs are valid. Otherwise review the same commit in a fresh staging run.
-3. If resources remain and the review is finished, coordinate cleanup with the infrastructure maintainer. With no competing run, inspect a destroy plan using the matching staging configuration, identity, and state. After approval, complete cleanup and verify that the managed staging resources are gone. The existing workload resource group and shared state storage are bootstrap resources.
+1. In GitHub Actions, identify the latest run that could have changed staging. Check its selected commit, last successful step, and whether a later run is active or queued.
+2. Ask the infrastructure maintainer to review the matching deployment state and Azure resource group if apply may have started. If the candidate still needs review, rerun affected failed jobs when their prerequisites and deployment outputs remain valid. Otherwise review the same commit in a fresh staging run.
+3. If resources remain and review is finished, coordinate cleanup with the infrastructure maintainer. With no competing run, inspect a destroy plan using the matching staging configuration, deployment identity and actual state (never the planning snapshot). After approval, complete cleanup and verify that the managed staging resources are gone. The workload resource group and shared state storage are bootstrap resources and remain in place.
 
 ## Tag and release production
 
-1. Select the reviewed commit from `main`. Choose a `vMAJOR.MINOR.PATCH` tag. Use a major version for breaking changes, a minor version for backward-compatible features, and a patch version for fixes. Create an annotated tag at the reviewed SHA and push it. Keep published tags fixed.
-2. Review the successful production Terraform plan in [Infra Check](../../.github/workflows/infra-check.yml) from the pull request that introduced the tagged candidate, or the successful post-merge check for that candidate when applicable. Verify that the tagged tree matches the reviewed candidate; for a populated production environment, obtain a trusted live-state plan before dispatch. A pre-merge plan is speculative; the release recomputes the infrastructure changes when it applies. Review production infrastructure and database changes for that revision. Check the backend settings at the tag before dispatching against an older revision. The workflow initializes Terraform from the selected checkout.
-3. Dispatch [Release Prod](../../.github/workflows/release-prod.yml) using the tag as the workflow ref and enter `RELEASE-PROD`. Approve the `prod` environment job according to the [environment setup](environment-setup.md#github-configuration). Check that the run used the intended tag and completed the backend and frontend deploy steps.
-4. Verify the canonical URL over HTTPS, the redirect from the short hostname, and a catalog search and detail request through the deployed frontend. Record the tagged version in the [changelog](../../CHANGELOG.md) using the actual tag date.
+Production is the live environment. Only `v*` tags can use its deployment credentials. Creating a tag alone does not run CI or deploy anything.
+
+1. Select the accepted commit from `main` and have the authorized release maintainer create an annotated `vMAJOR.MINOR.PATCH` tag at that exact commit. Use a major version for breaking changes, a minor version for backward-compatible features, and a patch for fixes. Push the tag; never move or reuse a published tag.
+2. Review the successful production plan from the PR introducing the candidate, or the successful post-merge check for that candidate when applicable. Verify that the tagged source matches the reviewed changes. The empty-template plan is speculative, not a saved plan applied by the deployment. If production is already populated, obtain a trusted live-state plan and review database and infrastructure changes before dispatch. Verify the backend settings at the tag, especially for older revisions. The release recomputes infrastructure changes during apply using the actual deployment state.
+3. In **Actions → Release Prod → Run workflow**, select that tag and enter `RELEASE-PROD`. The [workflow](../../.github/workflows/release-prod.yml) requires an approval on the `prod` environment before applying Terraform and deploying the application. Check the selected tag and approve the intended release; see [environment setup](environment-setup.md#github-environments).
+4. Check the workflow's result, open the canonical URL over HTTPS, verify the short-hostname redirect, and test the relevant application flow. Record the version and actual tag date in the [changelog](../../CHANGELOG.md) through a documentation PR.
 
 ## Recover a failed production release
 
-Inspect the last successful workflow step to determine whether Terraform, the backend, or the frontend was already updated. If retrying the same release, use the same tag and verify both deployments afterward.
+Inspect the last successful workflow step to determine whether Terraform, the backend or the frontend was already updated. If retrying the same release, use the same tag and verify both deployments afterward.
 
-For an application rollback, dispatch **Release Prod** with a previous known-good tag after reviewing that tag’s Terraform state coordinates and compatibility with the current database schema. The backend applies pending migrations at startup. Redeploying code leaves the database at its current migration level. Use an agreed database recovery point when data or schema recovery is needed. [Azure PostgreSQL backup and restore](https://learn.microsoft.com/en-us/azure/postgresql/backup-restore/concepts-backup-restore).
+For an application rollback (returning to older code), dispatch **Release Prod** with a previous known-good tag after reviewing that tag's Terraform state coordinates and compatibility with the current database schema. The backend applies pending migrations at startup; redeploying code does not reverse database changes. Use an agreed database recovery point when data or schema recovery is needed. [Azure PostgreSQL backup and restore](https://learn.microsoft.com/en-us/azure/postgresql/backup-restore/concepts-backup-restore).
 
 ## Decommission production
 
-Use [Destroy Prod](../../.github/workflows/destroy-prod.yml) when the environment is being retired. Select the intended `v*` tag and confirm the state and resources to remove, and verify any required backups before entering `DESTROY-PROD`. Approve the `prod` environment job according to the [environment setup](environment-setup.md#github-configuration). The workflow runs Terraform destroy against the production root in the selected checkout. After it succeeds, verify the managed Azure resources and Cloudflare records were removed.
+Use [Destroy Prod](../../.github/workflows/destroy-prod.yml) only when the environment is being retired. Select the intended `v*` tag, confirm which resources and actual deployment state will be used, and verify any required backups. Enter `DESTROY-PROD` and approve the `prod` environment job. This runs Terraform destroy; it is not a plan. After it succeeds, verify that the Terraform-managed Azure resources and Cloudflare records were removed. The shared state storage and resource groups must be handled separately by the infrastructure owner.

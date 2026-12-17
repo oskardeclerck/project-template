@@ -1,23 +1,43 @@
 # Frontend
 
+The Vue web application is the part of Movie App that visitors use in the browser. It sends requests to the backend API rather than connecting directly to the database.
+
 ## Quick start
 
-1. Install Node.js 24.12 or later in the Node 24 series to match CI. Start the [backend](../backend/README.md#quick-start) and check that `http://localhost:5024/api/movies` returns the catalog.
-2. Run `npm ci` in the `frontend/` directory.
-3. In the same directory, run `npm run dev` and open `http://localhost:5173/movies`.
+1. Install Node.js 24.12 or later in the Node 24 series to match CI (npm is included). Start the [backend](../backend/README.md#quick-start) and check that `http://localhost:5024/api/movies` returns the catalog.
+2. Open a second terminal from the repository root and install the frontend dependencies from the lockfile:
+
+   ```sh
+   cd frontend
+   npm ci
+   ```
+
+3. In that same terminal, start the development server and open `http://localhost:5173/movies`:
+
+   ```sh
+   npm run dev
+   ```
 
 ## Configuration
 
 | Setting | Value |
 | --- | --- |
 | `VITE_API_BASE_URL` | `http://localhost:5024/api` in [development](.env.development) and `/api` in the [production build](.env.production). |
-| Node.js | [package.json](package.json) accepts Node.js 22.18 or later in the Node 22 series, or Node.js 24.12 and later. GitHub Actions uses Node.js 24. |
+| Node.js | [package.json](package.json) accepts Node.js 22.18 or later in the Node 22 series, or Node.js 24.12 and later versions. GitHub Actions uses Node.js 24. |
 
-Vite exposes the API URL in the browser bundle. [Vite environment variables and modes](https://vite.dev/guide/env-and-mode).
+Vite exposes the API URL in code delivered to the browser. It is not secret; never put passwords or tokens in `VITE_` variables. [Vite environment variables and modes](https://vite.dev/guide/env-and-mode).
 
 ## Checks
 
-Run `npm run lint` and `npm run build` from `frontend/`. The build runs Vue type checking before Vite generates `dist/`.
+From `frontend/`, run the same code checks as [Frontend Check](../.github/workflows/frontend-check.yml):
+
+```sh
+npm ci
+npm run lint
+npm run build
+```
+
+Linting checks the source code. The build checks TypeScript types and then generates the deployable files in `dist/`.
 
 ## Troubleshooting
 

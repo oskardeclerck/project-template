@@ -1,59 +1,130 @@
 # Environment setup
 
-Use this runbook before the first infrastructure check or release. Local development uses the [backend](../../backend/README.md) and [frontend](../../frontend/README.md) quick starts.
+This is the one-time setup for infrastructure checks and hosted releases. You do not need cloud access for local development; follow the [backend](../../backend/README.md#quick-start) and [frontend](../../frontend/README.md#quick-start) quick starts instead.
+
+The repository owner coordinates setup with the Azure subscription owner and the Cloudflare zone owner. They can be the same person. Do not copy credentials or state from another project. See [project management](project-management.md) for the repository and board settings.
+
+## Understand the environments
+
+An environment in GitHub is a named group of variables, secrets and access rules. The Terraform roots describe the actual resources to build. Planning and deployment use different credentials even when they examine the same root.
+
+| GitHub environment | Terraform root | Purpose |
+| --- | --- | --- |
+| `staging-plan` | `infra/envs/staging` | Automatically check the proposed staging infrastructure; read-only. |
+| `prod-plan` | `infra/envs/prod` | Automatically check the proposed production infrastructure; read-only. |
+| `staging` | `infra/envs/staging` | Deploy a temporary review environment and destroy it after review. |
+| `prod` | `infra/envs/prod` | Deploy or destroy the real production environment after manual approval. |
 
 ## Azure prerequisites
 
-Both roots target Azure West Europe. Use the exact resource group, storage account, and container names from the intended revision. The workflows initialize the Terraform backend before provisioning the application resources.
+Terraform is the tool that describes and manages cloud resources. A Terraform root is a directory containing a complete configuration. State is Terraform's record of the resources it manages, stored in a private Azure Blob Storage container so releases share the same record.
 
-| Owner | Where | Prepare and verify |
+The Azure subscription administrator prepares the following **before** the first check or release. The application resources themselves are created by Terraform, not by these setup steps.
+
+1. Create the staging and production workload resource groups and a shared state resource group in the intended subscription. Both template roots use Azure West Europe (`westeurope`). Check the resource group, location and resource names in the [staging values](../../infra/envs/staging/variables.auto.tfvars) and [production values](../../infra/envs/prod/variables.auto.tfvars). For a new project, change those values before running any cloud job.
+2. In the shared group, create the state storage account and private blob container for deployments. Match the names and keys in the [staging backend](../../infra/envs/staging/backend.tf) and [production backend](../../infra/envs/prod/backend.tf). The template uses one private `tfstate` container with separate `staging.tfstate` and `prod.tfstate` keys. Disable shared-key access for the template storage account; use Microsoft Entra authentication. Do not upload existing live state to a planning container. The state administrator verifies the intended storage account, container and keys. [Azure backend authentication](https://developer.hashicorp.com/terraform/language/backend/azurerm).
+3. Register the Azure resource provider namespaces required by the modules, including `Microsoft.Web`, `Microsoft.Network`, `Microsoft.DBforPostgreSQL`, `Microsoft.KeyVault` and `Microsoft.ManagedIdentity`. Confirm that they are registered in the subscription; the Terraform providers do not auto-register them. Confirm project-specific quotas, billing and required resource names before allowing a release.
+
+### Azure identities
+
+A Microsoft Entra app registration identifies a workload. Its service principal is the identity that receives Azure permissions. GitHub authenticates with OpenID Connect (OIDC), which exchanges a GitHub identity token for temporary Azure access without a stored client secret.
+
+In **Microsoft Entra ID → App registrations**, the Azure identity administrator creates four separate app registrations (two deployment identities and two plan identities). For each, configure a GitHub federated credential that matches the actual repository and exact GitHub environment. Use the actual subject format for that repository, including GitHub owner/repository identifiers if its subject uses them. Do not reuse the template's federation in a copied repository. Use the same OIDC method for all four. [GitHub OIDC in Azure](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure).
+
+| Identity | Required permission scope |
+| --- | --- |
+| Staging deployment | Resource-management permissions for its own staging workload group and `Storage Blob Data Contributor` on the deployment state container. |
+| Production deployment | Resource-management permissions for its own production workload group and `Storage Blob Data Contributor` on the deployment state container. |
+| `project-template-gha-staging-plan` | `Reader` on the staging workload group and `Storage Blob Data Reader` on `tfplan-staging` only. |
+| `project-template-gha-prod-plan` | `Reader` on the production workload group and `Storage Blob Data Reader` on `tfplan-prod` only. |
+
+Grant the deployment identities only the permissions the infrastructure and deployment steps need; do not grant subscription-wide write access. For the planning identities, do not add workload mutation permissions, state write permissions or access to the deployment state's current or historical blobs. Use a project-specific identity name for each copied project. Verify the app registrations, their federated credentials and their assigned roles at the exact resource group or container scope in **Access control (IAM)**. [Container-scoped blob permissions](https://learn.microsoft.com/azure/storage/common/storage-auth-aad-rbac-cli).
+
+## Planning access and state
+
+`terraform validate` checks the configuration syntax and references. `terraform plan` calculates proposed changes. `terraform apply` changes the infrastructure, and `terraform destroy` removes it. CI runs validate and plan only.
+
+**Important: the current template uses empty-state planning, not live-state planning.** Its workload resource groups are intended to be empty when checked. The actual deployment state can contain deployment tokens, including in its historical versions. Giving PR code read access to that state would expose sensitive data even without an Azure write role.
+
+For this empty template, the state administrator prepares two separate private containers in the project's state storage account:
+
+| Container | Required state blob | Access for plan identity |
 | --- | --- | --- |
-| Azure subscription administrator | Staging and production | Confirm the workload resource group named in [staging values](../../infra/envs/staging/variables.auto.tfvars) or [production values](../../infra/envs/prod/variables.auto.tfvars) already exists. Verify provider registration in the subscription for the namespaces the modules use, including `Microsoft.Web`, `Microsoft.Network`, `Microsoft.DBforPostgreSQL`, `Microsoft.KeyVault`, and `Microsoft.ManagedIdentity`. The provider configuration disables automatic registration. |
-| Azure state administrator | Shared state storage | Confirm the resource group, storage account, and blob container in [staging backend settings](../../infra/envs/staging/backend.tf) and [production backend settings](../../infra/envs/prod/backend.tf). The roots use separate blob keys. Give the relevant GitHub deployment identity blob data access at the container scope, typically **Storage Blob Data Contributor**. Verify that initialization can access the intended container and state key. [HashiCorp Azure backend authentication](https://developer.hashicorp.com/terraform/language/backend/azurerm). |
-| Azure identity administrator | Each workload resource group and the corresponding GitHub environment | Configure Microsoft Entra federation for the repository’s actual owner, name, and environment. Grant each deployment identity the permissions needed to manage its own environment. Plan identities must be separate; complete the planning prerequisites below before granting them cloud access. Check that Azure login targets the intended resource group. [GitHub OIDC in Azure](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure). |
-| Cloudflare zone owner | Production | Confirm the zone ID and subdomain label in the [production values](../../infra/envs/prod/variables.auto.tfvars). Terraform reads the domain name from that zone. Provide a token scoped to the zone with access to read its details and manage DNS records and the dynamic redirect ruleset. Coordinate ownership if the zone already has a redirect ruleset. Review the production plan before it is applied. [Cloudflare Single Redirects](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/). |
+| `tfplan-staging` | `staging.tfstate` | Storage Blob Data Reader |
+| `tfplan-prod` | `prod.tfstate` | Storage Blob Data Reader |
 
-## GitHub configuration
+1. Check that the corresponding workload resource group is empty. Create each private planning container. In an already configured template, verify the existing containers rather than recreate them.
+2. Seed each container with a verified-empty Terraform state (state format version 4, separate unique lineage UUID, no resources and no outputs). Use a new empty snapshot, never a copy of a populated deployment state or its historical versions. The authorized state administrator can upload the files using Microsoft Entra authentication with temporary container-scoped `Storage Blob Data Contributor` access if needed. Remove any temporary grant immediately after upload and verify that the plan identity has only the Reader role. Preserve normal locking for the deployment state.
+   An empty file for this template has the following structure. Replace the lineage with a newly generated UUID for **each** file; use the Terraform version declared in the corresponding root. For this template, that is 1.17.2. Upload only if the expected blob does not already exist. Never overwrite an existing deployment state.
 
-The repository maintainer configures four GitHub environments using **Selected branches and tags**. Disable administrator bypass for all four.
+   ```json
+   {
+     "version": 4,
+     "terraform_version": "1.17.2",
+     "serial": 0,
+     "lineage": "<new UUID>",
+     "outputs": {},
+     "resources": [],
+     "check_results": null
+   }
+   ```
 
-| Environment | Allowed refs | Approval |
+3. Verify that the two blobs are present under the exact keys above and contain empty `resources` and `outputs`. The workflow overrides the backend container to `tfplan-<environment>` and uses `terraform plan -lock=false` because these snapshots are read-only and have no concurrent writers. Do not apply that unlocked configuration to a live, writable state. [Terraform state locking](https://developer.hashicorp.com/terraform/language/state/locking).
+
+The workflow also checks that the target workload group and snapshot are empty before planning. It deliberately fails when real resources exist (including while staging is running). This safety check avoids comparing active infrastructure with an empty state; it is not drift detection, does not account for existing resources managed elsewhere, and is not a guarantee that a deployment will succeed.
+
+**For a real project with active infrastructure:** design a trusted live-state planning model that isolates credentials and sensitive state, supports appropriate locking and enforces the same required checks. Do this before using the template as a continuous release pipeline or keeping production active. Do not fix blocked plans by exposing deployment state to PR jobs, removing required checks, copying deployment credentials, or bypassing the empty-group check.
+
+## Cloudflare setup
+
+The production root manages DNS (domain-name records) and a redirect from the short hostname to the canonical hostname. The Cloudflare zone owner supplies the zone ID and agrees on the subdomain in the [production values](../../infra/envs/prod/variables.auto.tfvars). For a copied project, replace the template-specific zone and subdomain, confirm ownership of DNS and any existing redirect ruleset, and avoid managing another application's records.
+
+Create two separate Cloudflare **Account API tokens**, scoped only to the intended zone; the template's plan token is `project-template-terraform-prod-plan`. Use the same account-token approach as for deployment, with less access for planning:
+
+| Token purpose | Permissions |
+| --- | --- |
+| Production deployment | Zone Read, DNS Write, Dynamic URL Redirects Write. |
+| Production plan | Zone Read, DNS Read, Dynamic URL Redirects Read. |
+
+Staging uses the default Azure hostname and does not need a Cloudflare token. Store the tokens only as GitHub environment secrets in the correct environments, not in this repository. Verify the permission and zone summary in Cloudflare, and rotate or revoke tokens according to the project owner's policy. [Cloudflare Single Redirects](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/).
+
+## GitHub environments
+
+The repository owner creates the four environments under **Settings → Environments**. Choose **Selected branches and tags**, using the following exact settings, and disable administrator bypass of protection rules:
+
+| Environment | Allowed ref rules | Manual approval |
 | --- | --- | --- |
-| `staging-plan` | Branch `main`, branch pattern `refs/pull/*/merge` | None |
-| `prod-plan` | Branch `main`, branch pattern `refs/pull/*/merge` | None |
-| `staging` | Branch `main`, tag pattern `v*` | No environment review; teardown requires the issue approval below |
-| `prod` | Tag pattern `v*` only | Required reviewer; the sole maintainer can approve their own run temporarily |
+| `staging-plan` | Branch `main`; branch pattern `refs/pull/*/merge` | None |
+| `prod-plan` | Branch `main`; branch pattern `refs/pull/*/merge` | None |
+| `staging` | Branch `main`; tag pattern `v*` | No environment review; a separate issue approval is required before destruction. |
+| `prod` | Tag pattern `v*` only | Required reviewer; the sole maintainer can approve their own run temporarily. |
 
-Enable **Prevent self-review** on `prod` when another eligible reviewer joins. The plan jobs use `deployment: false`, so they do not create deployment records. They do not use the release identities or secrets.
+Enable **Prevent self-review** on `prod` when another eligible reviewer joins. The plan jobs use `deployment: false`, so they do not create deployment records; separate environments are what allow them to run without the deployment approval rules. Production still requires manual approval before credentials are released. Repository review rules are different; see [repository protection](project-management.md#repository-protection).
 
-Keep GitHub Issues available for the staging teardown approval. The workflows declare `id-token: write` for Azure federation. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) requests `issues: write` and defaults to the repository owner. Set the optional repository variable `STAGING_APPROVERS` to a comma-separated list of GitHub usernames to choose different approvers. For a repository owned by an organization, configure an individual approver with access to the repository.
+Keep GitHub Issues enabled for the staging teardown approval. The workflows declare `id-token: write` for Azure federation. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) requests `issues: write`. Its optional repository variable `STAGING_APPROVERS` accepts comma-separated GitHub usernames; otherwise the repository owner is used. For an organization-owned repository, explicitly set eligible individuals with repository access.
+
+## GitHub variables and secrets
+
+Variables are for identifiers and other non-secret configuration; secrets are for passwords and tokens. In GitHub, set repository variables under **Settings → Secrets and variables → Actions**. Set environment-specific values inside the named environment under **Settings → Environments**. Use the exact names below so the workflow configuration is easy to match.
 
 | Name | Store as | Scope and source |
 | --- | --- | --- |
-| `AZURE_TENANT_ID` | Variable | Repository scope. Microsoft Entra tenant ID used by all four environments. |
-| `AZURE_SUBSCRIPTION_ID` | Variable | Repository scope. Azure subscription ID used by all four environments. |
-| `AZURE_CLIENT_ID` | Variable | `staging` and `prod`. Client ID of the deployment identity federated with that environment. |
-| `AZURE_PLAN_CLIENT_ID` | Variable | `staging-plan` and `prod-plan`. Client ID of a separate, least-privilege planning identity federated with that environment. Do not reuse deployment identities. |
-| `AZURE_DEPLOYMENT_PRINCIPAL_OBJECT_ID` | Variable | `staging-plan` and `prod-plan`. Object ID of the corresponding deployment service principal, not the planning identity. |
-| `AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD` | Secret | `staging` and `prod` only. PostgreSQL administrator password for the corresponding environment. |
-| `CLOUDFLARE_API_TOKEN` | Secret | `prod` only. Deployment token from the owner of the configured Cloudflare zone. |
-| `CLOUDFLARE_PLAN_API_TOKEN` | Secret | `prod-plan` only. Separate zone-scoped token with read permissions for the zone, DNS records and redirect ruleset. |
+| `AZURE_TENANT_ID` | Variable | Repository. Directory (tenant) ID from Microsoft Entra. |
+| `AZURE_SUBSCRIPTION_ID` | Variable | Repository. ID of the chosen Azure subscription. |
+| `AZURE_CLIENT_ID` | Variable | `staging`, `prod`. Application (client) ID of the corresponding deployment app registration. |
+| `AZURE_PLAN_CLIENT_ID` | Variable | `staging-plan`, `prod-plan`. Application (client) ID of the corresponding planning app registration. |
+| `AZURE_DEPLOYMENT_PRINCIPAL_OBJECT_ID` | Variable | `staging-plan`, `prod-plan`. **Service principal object ID** of the matching deployment identity (find it in Enterprise applications), not the plan identity or application/client ID. |
+| `AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD` | Secret | `staging`, `prod`. Unique administrator password for the corresponding PostgreSQL server. |
+| `CLOUDFLARE_API_TOKEN` | Secret | `prod`. The zone-scoped deployment token. |
+| `CLOUDFLARE_PLAN_API_TOKEN` | Secret | `prod-plan`. The separate read-only zone token. |
+| `STAGING_APPROVERS` | Optional variable | Repository. Eligible usernames for the staging destruction issue. |
 
-The deployment workflows pass the database password to Terraform. The plan workflow uses a non-secret placeholder for the write-only, ephemeral password input; review the password version separately when rotating credentials. Terraform stores it in Key Vault and configures App Service with a reference to that secret. The App Service settings include `Database__Provider`, `Database__ConnectionString`, `Database__Username`, and `Database__Password`. The frontend receives its public API path at build time.
+The plan uses a non-secret placeholder for the write-only database password input (a value Terraform does not retain as ordinary state). The supplied deployment service principal object ID ensures that the intended Key Vault access policy targets the deployment identity instead of the read-only plan identity. The deployment workflows use their own authenticated identities and actual database passwords. Review the password version separately when rotating credentials.
 
-## Review and access controls
-
-[Infra Check](../../.github/workflows/infra-check.yml) runs `validate` without cloud credentials, then starts the two plan jobs automatically. For this empty template, both jobs use a separate planning snapshot and fail if the target Azure resource group or snapshot is not empty. They do not read live deployment state and its historical credentials.
-
-- Create separate Microsoft Entra app registrations named `project-template-gha-staging-plan` and `project-template-gha-prod-plan`, with GitHub OIDC federation matching the corresponding `-plan` GitHub environment. Give each identity Reader on its own workload resource group and Storage Blob Data Reader on its own planning container. Do not grant workload mutation rights, allow access to deployment state, or reuse deployment credentials.
-- In the existing state storage account, create private `tfplan-staging` and `tfplan-prod` containers. Seed each with the corresponding verified-empty state blob (`staging.tfstate` or `prod.tfstate`), containing no resources or outputs. Never copy a populated state or historical state version into these containers. The plan workflow overrides only the backend container and runs with `-lock=false` because the planning snapshots are read-only; deployment workflows retain their actual backend and locking. [Terraform state locking](https://developer.hashicorp.com/terraform/language/state/locking).
-- Configure the separate read-only Cloudflare token in `prod-plan`. Supply the deployment service principal object ID in each plan environment so the desired Key Vault policy targets the deployment identity rather than the plan identity. The deployment workflow still defaults to its authenticated identity.
-- This is an empty-template check, not a drift or live-state check. If a target is populated (including during an active staging deployment), the relevant plan fails closed. For an active project, establish trusted live-state planning with credential isolation and appropriate locking before replacing these snapshots. Do not weaken the required checks or grant PR jobs access to actual deployment state, which can include deployment tokens.
-
-Configure the `main` ruleset to require a pull request, `Frontend Check`, `Backend Check`, `validate`, `plan (staging)` and `plan (prod)` from GitHub Actions, an up-to-date branch, and resolution of review conversations. Block force pushes and branch deletion without bypass exceptions. The single-maintainer template currently requires zero PR approvals because authors cannot approve their own pull requests. When another eligible reviewer joins, require at least one independent PR approval and approval of the most recent reviewable push. Environment approval and PR approval are separate requirements. Production release and destruction require a manual environment approval; automatic plans and staging release do not. Review plan logs without sharing credentials or state contents.
+During release, Terraform stores the database password in Key Vault and configures App Service with a reference to it. The App Service settings include `Database__Provider`, `Database__ConnectionString`, `Database__Username` and `Database__Password`. The frontend receives its public API path at build time. Never make deployment credentials available to plan jobs or untrusted PR code, even when contributing to a public repository.
 
 ## Verify the first plan
 
-1. Confirm the repository, environment, state key, and subscription before beginning. The [infrastructure workflow](../../.github/workflows/infra-check.yml) runs Terraform init, validate, and plan for both environments on every pull request to `main` and on relevant infrastructure pushes to `main`, never on a tag push.
-2. For the empty template, open each job and check that Azure login, state initialization, validation, and planning succeed. Review the complete plan, including unexpected replacements or deletions. The plan jobs perform no apply.
-3. For the first staging deployment, use the [release strategy](release-strategy.md). Use the review URL to verify the catalog workflow and confirm the staging destroy job succeeds. Verify production DNS and HTTPS only after a production release.
+1. Check the repository ownership, four environments, subscription, state keys, role assignments, variables and secret names. In GitHub, open a pull request against `main` and verify all five [automatic checks](release-strategy.md#automatic-checks).
+2. Inspect both Infra Check plan jobs. Azure login, Terraform init, validation and planning must all succeed without manual approval. Read the plan and investigate unexpected changes. For the empty template, a plan proposes creating resources; it does not apply them. If a job fails, consult [infrastructure troubleshooting](../../infra/README.md#troubleshooting) rather than giving it deployment access.
+3. When a staging release is appropriate, follow [release strategy](release-strategy.md#review-a-candidate-in-staging) and verify teardown after review. Check production DNS and HTTPS only after an approved production release. The initial template's empty-state checks must not be interpreted as validation of a running environment.
