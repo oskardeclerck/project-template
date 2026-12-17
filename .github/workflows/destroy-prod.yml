@@ -22,7 +22,7 @@ env:
 
 jobs:
   destroy-prod:
-    if: ${{ inputs.confirm_destroy == 'DESTROY-PROD' && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ inputs.confirm_destroy == 'DESTROY-PROD' && github.ref == 'refs/heads/main' }}
 
     runs-on: ubuntu-latest
 
