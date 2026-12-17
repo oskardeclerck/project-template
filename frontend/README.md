@@ -5,7 +5,7 @@ The Vue web application is the part of Movie App that visitors use in the browse
 ## Quick start
 
 1. Install Node.js 24.12 or later in the Node 24 series to match CI (npm is included). Start the [backend](../backend/README.md#quick-start) and check that `http://localhost:5024/api/movies` returns the catalog.
-2. Open a second terminal from the repository root and install the frontend dependencies from the lockfile:
+2. Open a second terminal from the repository root and install the frontend dependencies from the lockfile. Using `npm ci` installs the recorded dependency versions, so developers and CI start from the same dependency tree:
 
    ```sh
    cd frontend
@@ -37,7 +37,7 @@ npm run lint
 npm run build
 ```
 
-Linting checks the source code. The build checks TypeScript types and then generates the deployable files in `dist/`.
+Linting checks the source code. The build checks TypeScript types to catch invalid assumptions about data before runtime and then generates the deployable files in `dist/`.
 
 ## Troubleshooting
 

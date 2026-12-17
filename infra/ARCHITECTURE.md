@@ -1,14 +1,14 @@
 # Architecture
 
-The [staging](envs/staging/main.tf) and [production](envs/prod/main.tf) Terraform roots assemble shared modules. Both deploy the Vue frontend, ASP.NET Core API and private PostgreSQL database of the Movie App example, using separate workload resource groups and deployment state keys.
+The [staging](envs/staging/main.tf) and [production](envs/prod/main.tf) Terraform roots assemble shared modules. Both deploy the Vue frontend, ASP.NET Core API and private PostgreSQL database of the Movie App example, using separate workload resource groups and deployment state keys. Reusing the modules avoids maintaining two versions of the same resource definitions; the separate roots and state keep changes or teardown in one environment from targeting the other.
 
 ## Serving a movie details page
 
-1. Azure Static Web Apps serves the web application. When a visitor opens a movie, the frontend sends a request to `/api/movies/{id}`. Static Web Apps forwards that request to the linked Azure Linux App Service hosting the backend.
+1. Azure Static Web Apps serves the web application. When a visitor opens a movie, the frontend sends a request to `/api/movies/{id}`. Static Web Apps forwards that request to the linked Azure Linux App Service hosting the backend. A relative API path lets the browser use the same public origin as the frontend rather than needing a separate public API URL.
 2. The backend obtains the database password through Azure Key Vault. It uses a managed identity (an Azure-provided identity for a service) to access the secret instead of storing the password in the app code.
-3. App Service connects to PostgreSQL Flexible Server using a private network and private DNS zone; the API reads the movie and returns its details to the browser.
+3. App Service connects to PostgreSQL Flexible Server using a private network and private DNS zone so the database does not need to be publicly reachable; the API reads the movie and returns its details to the browser.
 
-Staging uses the Static Web Apps default hostname. Production adds a Cloudflare-proxied short hostname and a redirect that preserves the path and query string. The canonical `www` hostname uses a DNS-only CNAME to Static Web Apps, where Azure manages the custom-domain binding.
+Staging uses the Static Web Apps default hostname. Production adds a Cloudflare-proxied short hostname and a redirect that preserves the path and query string. The canonical `www` hostname uses a DNS-only CNAME to Static Web Apps, where Azure manages the custom-domain binding. The short hostname is a convenient alternative, while redirecting it to a single canonical address avoids serving the site under two different public URLs.
 
 ## Infrastructure management
 

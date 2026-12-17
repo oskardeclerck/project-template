@@ -4,7 +4,7 @@ The ASP.NET Core API reads and updates the Movie App catalog in PostgreSQL. You 
 
 ## Quick start
 
-1. Install the .NET 10 SDK and Docker with the Compose plugin. Open a terminal in the repository root (the folder containing this project’s main README). If `backend/config/postgres.env` does not already exist, copy the example environment file, then open the new file in your editor. Set `POSTGRES_DB=database` and choose your own local `POSTGRES_USER` and `POSTGRES_PASSWORD`. Do not commit the new file; it is ignored by Git. Start Docker Desktop or another Docker engine, start PostgreSQL and wait until the service is healthy.
+1. Install the .NET 10 SDK and Docker with the Compose plugin. Open a terminal in the repository root (the folder containing this project’s main README). If `backend/config/postgres.env` does not already exist, copy the example environment file, then open the new file in your editor. Set `POSTGRES_DB=database` and choose your own local `POSTGRES_USER` and `POSTGRES_PASSWORD`. Do not commit the new file; it is ignored by Git. Docker provides the project's database version without requiring a separate PostgreSQL installation. Start Docker Desktop or another Docker engine, start PostgreSQL and wait until the service is healthy.
 
    ```sh
    cp backend/config/postgres.env.example backend/config/postgres.env
@@ -24,7 +24,7 @@ The ASP.NET Core API reads and updates the Movie App catalog in PostgreSQL. You 
    dotnet user-secrets set "Database:Password" "<local password>" --project backend/src/Main/Main.csproj
    ```
 
-3. Start the API. Startup applies pending database migrations (changes to the database schema). Keep this terminal running while you open the frontend in a second terminal. Open the Swagger UI at `http://localhost:5024/swagger` or request `http://localhost:5024/api/movies` to check the catalog.
+3. Start the API. Startup applies pending database migrations (changes to the database schema) so the database matches the application's expected structure without a separate manual local setup step. Keep this terminal running while you open the frontend in a second terminal. Open the Swagger UI at `http://localhost:5024/swagger` or request `http://localhost:5024/api/movies` to check the catalog.
 
    ```sh
    dotnet run --project backend/src/Main/Main.csproj --launch-profile http
@@ -44,7 +44,7 @@ For hosted settings, see [environment setup](../docs/runbooks/environment-setup.
 
 ## Tests
 
-Run from the repository root. The unit tests check movie rules and use cases using test substitutes for storage; they do not require a running PostgreSQL database. The command restores dependencies, builds and runs the tests. CI runs the same steps separately in [Backend Check](../.github/workflows/backend-check.yml).
+Run from the repository root. The unit tests check movie rules and use cases using test substitutes for storage; they do not require a running PostgreSQL database. This keeps checks quick and focused on behavior, though they do not prove that the real database connection works. The command restores dependencies, builds and runs the tests. CI runs the same steps separately in [Backend Check](../.github/workflows/backend-check.yml).
 
 ```sh
 dotnet test backend/Backend.sln --configuration Release

@@ -4,7 +4,7 @@
 
 Project Template is a reusable starting point for full-stack software projects. It includes a Vue frontend, an ASP.NET Core API, a PostgreSQL database, Terraform infrastructure, GitHub Actions workflows, and project documentation.
 
-Movie App is the working example application, not the purpose of every project made from this template. Visitors can search a shared film catalog, view movie details, and add, edit, or delete movies. The example deliberately has no sign-in; access control for a real project must follow its own requirements.
+A working example gives a new developer a complete path from a browser request to a database operation and a cloud release, rather than a collection of empty folders. Movie App is that example application, not the purpose of every project made from this template. Visitors can search a shared film catalog, view movie details, and add, edit, or delete movies. The example deliberately has no sign-in; access control for a real project must follow its own requirements.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Clone the intended repository using GitHub’s **Code** menu and open the projec
 
 1. On GitHub, use **Use this template** to create the new repository. Copy the [Project board](https://github.com/users/oskardeclerck/projects/3) separately and configure repository access, fields, views, and rules using [project management](docs/runbooks/project-management.md). Do not copy real project issues or sprint dates.
 2. Replace Movie App with the agreed application. Adapt its research, application code, database model, and names; keep only the architecture and components that meet the new requirements.
-3. Set up the new project's own cloud resources, Terraform state, identities, GitHub environments, and domain before enabling infrastructure checks or deployments. Follow [environment setup](docs/runbooks/environment-setup.md), especially its [planning-state limitations](docs/runbooks/environment-setup.md#planning-access-and-state). Never initialize copied Terraform roots against the template's state.
+3. Set up the new project's own cloud resources, Terraform state, identities, GitHub environments, and domain before enabling infrastructure checks or deployments. Follow [environment setup](docs/runbooks/environment-setup.md), especially its [planning-state limitations](docs/runbooks/environment-setup.md#planning-access-and-state). Never initialize copied Terraform roots against the template's state: Terraform could otherwise treat this template's resources as resources of the new project.
 
 ## Research and architecture
 

@@ -16,7 +16,7 @@ Terraform describes the Azure resources that host the Movie App example and the 
 | [`envs/prod`](envs/prod) | Production environment and Cloudflare domain configuration. |
 | [`modules`](modules) | Shared resource definitions reused by both environments. |
 
-Each root has its own `backend.tf` for state, `providers.tf` and `versions.tf` for cloud providers, `variables.auto.tfvars` for non-secret project-specific values, and `main.tf` for linking modules together. Commit each root's provider lockfile when updating provider versions. The [environment setup](../docs/runbooks/environment-setup.md#github-variables-and-secrets) lists the required credentials and where to configure them.
+Each root has its own `backend.tf` for state, `providers.tf` and `versions.tf` for cloud providers, `variables.auto.tfvars` for non-secret project-specific values, and `main.tf` for linking modules together. Commit each root's provider lockfile when updating provider versions so other developers and CI use the same provider versions. The [environment setup](../docs/runbooks/environment-setup.md#github-variables-and-secrets) lists the required credentials and where to configure them.
 
 ## Checks
 
