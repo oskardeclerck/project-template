@@ -6,13 +6,14 @@ The repository owner coordinates setup with the Azure subscription owner and the
 
 ## Understand the environments
 
-An environment in GitHub is a named group of variables, secrets and access rules. The Terraform roots describe the actual resources to build. Planning and deployment use different credentials even when they examine the same root. This lets automatic checks run on proposed code without granting that code the permissions needed to create, change or remove live resources.
+An environment in GitHub is a named group of variables, secrets and access rules. It can also be used purely as an approval gate without giving a job cloud credentials. The Terraform roots describe the actual resources to build. Planning and deployment use different credentials even when they examine the same root. This lets automatic checks run on proposed code without granting that code the permissions needed to create, change or remove live resources.
 
 | GitHub environment | Terraform root | Purpose |
 | --- | --- | --- |
 | `staging-plan` | `infra/envs/staging` | Automatically check the proposed staging infrastructure; read-only. |
 | `prod-plan` | `infra/envs/prod` | Automatically check the proposed production infrastructure; read-only. |
 | `staging` | `infra/envs/staging` | Deploy a temporary review environment and destroy it after review. |
+| `staging-destroy` | None | Require manual approval before the separate staging destroy job can start. |
 | `prod` | `infra/envs/prod` | Deploy or destroy the real production environment after manual approval. |
 
 ## Azure prerequisites
@@ -90,18 +91,21 @@ The plan token can inspect DNS and redirects without being able to change them. 
 
 ## GitHub environments
 
-The repository owner creates the four environments under **Settings → Environments**. Choose **Selected branches and tags**, using the following exact settings, and disable administrator bypass of protection rules:
+The repository owner creates the five environments under **Settings → Environments**. Choose **Selected branches and tags**, using the following exact settings, and disable administrator bypass of protection rules:
 
 | Environment | Allowed ref rules | Manual approval |
 | --- | --- | --- |
 | `staging-plan` | Branch `main`; branch pattern `refs/pull/*/merge` | None |
 | `prod-plan` | Branch `main`; branch pattern `refs/pull/*/merge` | None |
-| `staging` | Branch `main`; tag pattern `v*` | No environment review; a separate issue approval is required before destruction. |
+| `staging` | Branch `main`; tag pattern `v*` | None; the workflow waits for approval in `staging-destroy` before teardown. |
+| `staging-destroy` | Branch `main`; tag pattern `v*` | Required reviewer; the sole maintainer can approve their own run temporarily. |
 | `prod` | Tag pattern `v*` only | Required reviewer; the sole maintainer can approve their own run temporarily. |
 
-The `refs/pull/*/merge` rule allows GitHub's temporary PR merge reference to use the plan environments. The deployment environments exclude those references because proposed PR code must not receive deployment credentials. Staging is automatic for review convenience; production requires deliberate approval because it serves real users. Enable **Prevent self-review** on `prod` when another eligible reviewer joins. The plan jobs use `deployment: false`, so they do not create deployment records; separate environments are what allow them to run without the deployment approval rules. Production still requires manual approval before credentials are released. Repository review rules are different; see [repository protection](project-management.md#repository-protection).
+The `refs/pull/*/merge` rule allows GitHub's temporary PR merge reference to use the plan environments. The deployment environments exclude those references because proposed PR code must not receive deployment credentials. Staging is automatic for review convenience; production requires deliberate approval because it serves real users. Enable **Prevent self-review** on `prod` and `staging-destroy` when another eligible reviewer joins. The plan jobs use `deployment: false`, so they do not create deployment records; separate environments are what allow them to run without the deployment approval rules. Production still requires manual approval before credentials are released. Repository review rules are different; see [repository protection](project-management.md#repository-protection).
 
-Keep GitHub Issues enabled for the staging teardown approval. The workflows declare `id-token: write` for Azure federation. This permission allows a job to request an OIDC identity token; it does not grant Azure resource write access. Azure decides access from the identity's assigned roles. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) requests `issues: write`. Its optional repository variable `STAGING_APPROVERS` accepts comma-separated GitHub usernames; otherwise the repository owner is used. For an organization-owned repository, explicitly set eligible individuals with repository access.
+Configure **Required reviewers** on `staging-destroy` and select the responsible maintainer (or eligible reviewers with repository access for a team-owned project). Leave its variables and secrets empty. Verify that this environment exists and has those rules before enabling staging releases; referencing an unconfigured environment in a workflow does not automatically add approval protection. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) has no repository token permissions and does not connect to Azure. GitHub waits for approval before starting the job, and the actual destroy job continues to use the existing `staging` environment and identity. Keeping the approval separate allows automatic deployment and explicit destruction approval without a polling action or issue. Do not set `deployment: false` on this gate: it uses GitHub's native deployment review. Protect the workflow on `main` and release tags; this is a workflow-level approval, not a separate Azure authorization for destruction. [Reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments).
+
+The workflows declare `id-token: write` for Azure federation. This permission allows a job to request an OIDC identity token; it does not grant Azure resource write access. Azure decides access from the identity's assigned roles.
 
 ## GitHub variables and secrets
 
@@ -117,7 +121,6 @@ Variables are for identifiers and other non-secret configuration; secrets are fo
 | `AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD` | Secret | `staging`, `prod`. Unique administrator password for the corresponding PostgreSQL server. |
 | `CLOUDFLARE_API_TOKEN` | Secret | `prod`. The zone-scoped deployment token. |
 | `CLOUDFLARE_PLAN_API_TOKEN` | Secret | `prod-plan`. The separate read-only zone token. |
-| `STAGING_APPROVERS` | Optional variable | Repository. Eligible usernames for the staging destruction issue. |
 
 The plan uses a non-secret placeholder for the write-only database password input (a value Terraform does not retain as ordinary state). This lets Terraform evaluate the configuration without giving PR code the real database password. The supplied deployment service principal object ID ensures that the intended Key Vault access policy targets the deployment identity instead of the read-only plan identity. The deployment workflows use their own authenticated identities and actual database passwords. Review the password version separately when rotating credentials.
 
@@ -125,6 +128,6 @@ During release, Terraform stores the database password in Key Vault and configur
 
 ## Verify the first plan
 
-1. Check the repository ownership, four environments, subscription, state keys, role assignments, variables and secret names. In GitHub, open a pull request against `main` and verify all five [automatic checks](release-strategy.md#automatic-checks).
+1. Check the repository ownership, five environments, subscription, state keys, role assignments, variables and secret names. In GitHub, open a pull request against `main` and verify all five [automatic checks](release-strategy.md#automatic-checks).
 2. Inspect both Infra Check plan jobs. Azure login, Terraform init, validation and planning must all succeed without manual approval. Read the plan and investigate unexpected changes. For the empty template, a plan proposes creating resources; it does not apply them. If a job fails, consult [infrastructure troubleshooting](../../infra/README.md#troubleshooting) rather than giving it deployment access.
 3. When a staging release is appropriate, follow [release strategy](release-strategy.md#review-a-candidate-in-staging) and verify teardown after review. Check production DNS and HTTPS only after an approved production release. The initial template's empty-state checks must not be interpreted as validation of a running environment.

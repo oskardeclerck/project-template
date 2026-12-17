@@ -130,6 +130,18 @@ jobs:
           SWA_CLI_DEPLOYMENT_TOKEN: ${{ steps.read-terraform-outputs.outputs.azure_static_web_app_api_key }}
         run: swa deploy ./dist --env production
 
+      - name: Publish staging review details
+        env:
+          STAGING_URL: ${{ steps.read-terraform-outputs.outputs.azure_static_web_app_url }}
+        run: |
+          {
+            echo "## Review staging"
+            printf 'Staging URL: %s\n\n' "$STAGING_URL"
+            printf 'Deployed commit: %s\n\n' "$GITHUB_SHA"
+            echo "When review is complete, approve staging-destroy in Review deployments to remove staging."
+            echo "GitHub can wait up to 30 days for approval. Approve promptly to avoid unnecessary Azure costs."
+          } >> "$GITHUB_STEP_SUMMARY"
+
     outputs:
       azure_static_web_app_url: ${{ steps.read-terraform-outputs.outputs.azure_static_web_app_url }}
 
@@ -138,19 +150,15 @@ jobs:
     needs: release-staging
     if: success()
 
-    permissions:
-      issues: write
+    environment:
+      name: staging-destroy
+      url: ${{ needs.release-staging.outputs.azure_static_web_app_url }}
+
+    permissions: {}
 
     steps:
-      - name: Wait for manual approval
-        uses: trstringer/manual-approval@fa642940caf8412403569b28b2db4a1df08a83a3 # v1.13.1
-        with:
-          secret: ${{ github.TOKEN }}
-          approvers: ${{ vars.STAGING_APPROVERS || github.repository_owner }}
-          issue-title: "Review staging before destruction (${{ github.sha }})"
-          issue-body: |
-            Review commit ${{ github.sha }} at ${{ needs.release-staging.outputs.azure_static_web_app_url }}.
-            Comment 'approved' when the staging environment can be destroyed.
+      - name: Confirm destruction approved
+        run: echo "Staging destruction approved."
 
   destroy-staging:
     runs-on: ubuntu-latest

@@ -31,7 +31,7 @@ Create and update requests contain the editable fields from the [Movies table](.
 
 Developers run the frontend, API and database locally. Staging is temporary and production is the live environment; Azure credentials for automatic plans are separate from release credentials.
 
-The [backend](../../../backend/README.md#quick-start) and [frontend](../../../frontend/README.md#quick-start) quick starts cover local development. The [deployment architecture](../../../infra/ARCHITECTURE.md) explains how Azure hosts the same frontend and API in staging and production. The [release strategy](../../runbooks/release-strategy.md) records CI checks, staging review, production releases by tag, and recovery procedures. [Environment setup](../../runbooks/environment-setup.md) explains the four GitHub environments and the template’s isolated planning state.
+The [backend](../../../backend/README.md#quick-start) and [frontend](../../../frontend/README.md#quick-start) quick starts cover local development. The [deployment architecture](../../../infra/ARCHITECTURE.md) explains how Azure hosts the same frontend and API in staging and production. The [release strategy](../../runbooks/release-strategy.md) records CI checks, staging review, production releases by tag, and recovery procedures. [Environment setup](../../runbooks/environment-setup.md) explains the five GitHub environments and the template’s isolated planning state.
 
 ## Legend
 

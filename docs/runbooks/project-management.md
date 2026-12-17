@@ -49,7 +49,7 @@ Protect release tags matching `v*` against updates, force pushes and deletion. R
 
 Configure GitHub Actions with the smallest necessary permissions:
 
-- Set the default workflow token to read-only and keep Actions’ ability to create or approve PRs disabled. This reduces what a compromised workflow could change. Individual jobs request extra permissions only for a specific task, such as OIDC login or creating the staging approval issue.
+- Set the default workflow token to read-only and keep Actions’ ability to create or approve PRs disabled. This reduces what a compromised workflow could change. Individual jobs request extra permissions only for a specific task, such as OIDC login. The native staging approval job needs no repository token permissions.
 - Require approval for external contributors’ workflow runs and restrict allowed third-party actions. Workflows execute code, so these controls limit which external contributions and dependencies can run.
 - Pin every `uses:` reference to a full commit SHA (an exact Git revision), as the workflow files do. Unlike a version tag, this cannot be moved to another revision. Enable the separate repository-wide SHA requirement after the pinned workflows are on `main`, so it does not block the older workflows that still use tags. Verify that the action allowlist accepts them. [GitHub Actions security guidance](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions).
 - Use `persist-credentials: false`, as the workflows do, to avoid retaining checkout credentials for subsequent Git commands that do not need them. [Checkout action](https://github.com/actions/checkout).
