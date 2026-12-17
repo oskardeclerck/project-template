@@ -1,3 +1,9 @@
+variable "deployment_principal_object_id" {
+  description = "The principal object ID granted deployment access to Key Vault. Defaults to the authenticated deployment identity."
+  type        = string
+  default     = null
+}
+
 variable "resource_group_name" {
   description = "The existing Resource Group where Key Vault and its associated resources will be created in."
   type        = string

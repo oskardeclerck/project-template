@@ -46,6 +46,7 @@ module "azure_postgresql_flexible_server" {
 module "azure_key_vault" {
   source = "../../modules/azure/key-vault"
 
+  deployment_principal_object_id                                                      = var.azure_deployment_principal_object_id
   resource_group_name                                                                 = var.azure_resource_group_name
   location                                                                            = var.azure_location
   tags                                                                                = var.azure_tags

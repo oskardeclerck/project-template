@@ -1,6 +1,6 @@
 # Movies table
 
-Movie App owns its catalog in PostgreSQL 18. The [Movies schema](../schema.svg) represents the table from the [EF Core migration](../../../../backend/src/Infrastructure/Persistence/EntityFramework/Migrations/PostgreSQL/20260613141538_CreateMoviesTable.cs).
+Movie App stores its catalog in PostgreSQL 18. This is the data model of the example application; a new project should design its own tables for its requirements. The [Movies schema](../schema.svg) represents the table from the [EF Core migration](../../../../backend/src/Infrastructure/Persistence/EntityFramework/Migrations/PostgreSQL/20260613141538_CreateMoviesTable.cs).
 
 ## Film metadata
 
@@ -15,9 +15,9 @@ Movie App owns its catalog in PostgreSQL 18. The [Movies schema](../schema.svg) 
 
 ## Integrity and access patterns
 
-- The application generates a UUID-backed `MovieId`. PostgreSQL stores it as `text` and enforces a unique, non-null primary key. Each movie record is independent.
-- Every column is required. PostgreSQL enforces field types and declared text limits. The [Movie domain model](../../../../backend/src/Domain/Movies/Movie.cs) also rejects blank text and durations outside 1–600 minutes.
-- The write context commits new rows, changes, and deletions. The read context uses the same table for the movie list and details.
+- The application generates a `MovieId` based on a UUID (a unique identifier). PostgreSQL stores it as text and enforces a primary key: every row must have a unique identifier that cannot be null (missing). A separate ID lets the application identify a movie even when its title changes or several films have the same title. Each movie record is independent.
+- Every column is required. PostgreSQL enforces field types and declared text limits. The [Movie domain model](../../../../backend/src/Domain/Movies/Movie.cs) also rejects blank text and durations outside 1–600 minutes. Application-level validation gives useful feedback before saving; database constraints protect the stored data regardless of how a write is made.
+- The write context saves new rows, changes and deletions. The read context retrieves movie list and detail data from the same table. See [backend architecture](../../../../backend/ARCHITECTURE.md) for how those operations reach the database.
 - The list filters by a case-insensitive title substring and orders by title, then ID. It counts and retrieves rows in separate queries, so a concurrent write can affect the count or page between reads.
 
 ## Initial collection

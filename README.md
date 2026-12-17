@@ -2,23 +2,26 @@
 
 ## Introduction
 
-Project Template is a reusable baseline for full-stack software projects. It includes a Vue frontend, an ASP.NET Core API, a PostgreSQL database, Terraform infrastructure, GitHub Actions workflows, and project documentation.
+Project Template is a reusable starting point for full-stack software projects. It includes a Vue frontend, an ASP.NET Core API, a PostgreSQL database, Terraform infrastructure, GitHub Actions workflows, and project documentation.
 
-Movie App is the working reference implementation. Visitors can search a shared film catalog by title and view a movie's synopsis, genre, running time, and release date. The catalog also supports adding, editing, and deleting movies.
-
-## Reuse the template
-
-1. Create a new GitHub repository from this template. Copy the Project board configuration separately and link the copy to the new repository.
-2. Adapt the reference implementation and its research to the new project's requirements. Reuse only the architecture, components, and infrastructure that fit the agreed scope.
-3. Before initializing Terraform or running deployment workflows, replace the template-specific state settings, resource names, and domain configuration with those of the new project. Configure its own GitHub environments and deployment identities as described in [environment setup](docs/runbooks/environment-setup.md). Never initialize the copied roots against the template's state.
+A working example gives a new developer a complete path from a browser request to a database operation and a cloud release, rather than a collection of empty folders. Movie App is that example application, not the purpose of every project made from this template. Visitors can search a shared film catalog, view movie details, and add, edit, or delete movies. The example deliberately has no sign-in; access control for a real project must follow its own requirements.
 
 ## Run locally
 
-Start PostgreSQL and the API using the [backend quick start](backend/README.md#quick-start). Then start the web app using the [frontend quick start](frontend/README.md#quick-start) and open `http://localhost:5173/movies`.
+Clone the intended repository using GitHub’s **Code** menu and open the project folder. To run the application, you only need the .NET 10 SDK, Node.js 24 (24.12 or later), and Docker with Compose. You do not need an Azure or Cloudflare account to run Movie App on your computer.
+
+1. Follow the [backend quick start](backend/README.md#quick-start) to start the database and API.
+2. Follow the [frontend quick start](frontend/README.md#quick-start) in a second terminal and open `http://localhost:5173/movies`.
+
+## Reuse the template
+
+1. On GitHub, use **Use this template** to create the new repository. Copy the [Project board](https://github.com/users/oskardeclerck/projects/3) separately and configure repository access, fields, views, and rules using [project management](docs/runbooks/project-management.md). Do not copy real project issues or sprint dates.
+2. Replace Movie App with the agreed application. Adapt its research, application code, database model, and names; keep only the architecture and components that meet the new requirements.
+3. Set up the new project's own cloud resources, Terraform state, identities, GitHub environments, and domain before enabling infrastructure checks or deployments. Follow [environment setup](docs/runbooks/environment-setup.md), especially its [planning-state limitations](docs/runbooks/environment-setup.md#planning-access-and-state). Never initialize copied Terraform roots against the template's state: Terraform could otherwise treat this template's resources as resources of the new project.
 
 ## Research and architecture
 
-The [research summary](docs/research/research.md) describes the catalog workflows and links to the system diagrams, data model, and screen sketches.
+The [research summary](docs/research/research.md) describes the example's requirements and links to the system diagrams, data model, and screen sketches.
 
 | Area | Local setup and usage | Architecture |
 | --- | --- | --- |
@@ -26,8 +29,9 @@ The [research summary](docs/research/research.md) describes the catalog workflow
 | Frontend | [Frontend README](frontend/README.md) | [Frontend architecture](frontend/ARCHITECTURE.md) |
 | Infrastructure | [Infrastructure README](infra/README.md) | [Deployment architecture](infra/ARCHITECTURE.md) |
 
-## Release and operations
+## Project management and releases
 
-- [Environment setup](docs/runbooks/environment-setup.md) covers GitHub, Azure, and Cloudflare prerequisites.
-- [Release strategy](docs/runbooks/release-strategy.md) covers pull requests, staging review, production releases, and recovery.
-- [Changelog](CHANGELOG.md) records the changes in each tagged version.
+- [Project management](docs/runbooks/project-management.md) explains the GitHub Project board, issues, sprints, and repository protection.
+- [Environment setup](docs/runbooks/environment-setup.md) explains the one-time GitHub, Azure, and Cloudflare setup.
+- [Release strategy](docs/runbooks/release-strategy.md) explains how a change moves from an issue to a pull request, staging review, and production release.
+- [Changelog](CHANGELOG.md) records the changes in each released Git tag.

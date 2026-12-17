@@ -3,7 +3,6 @@ name: Infra Check
 on:
   pull_request:
     branches: [ main ]
-    paths: [ .github/workflows/infra-check.yml, infra/**, '!infra/**/*.md' ]
   push:
     branches: [ main ]
     paths: [ .github/workflows/infra-check.yml, infra/**, '!infra/**/*.md' ]
@@ -11,27 +10,40 @@ on:
 permissions:
   contents: read
 
-env:
-  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-
 jobs:
-  format-check:
+  validate:
+    name: validate
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4.0.1
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
 
       - name: Run fmt
         run: terraform fmt -check -recursive infra
 
-  infra-check:
+      - name: Validate staging
+        working-directory: infra/envs/staging
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: Validate prod
+        working-directory: infra/envs/prod
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+  plan:
+    name: plan (${{ matrix.environment }})
+    needs: validate
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,10 +54,14 @@ jobs:
       matrix:
         environment: [ staging, prod ]
 
-    environment: ${{ matrix.environment }}
+    environment:
+      name: ${{ matrix.environment }}-plan
+      deployment: false
 
     env:
-      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
 
     defaults:
       run:
@@ -53,28 +69,42 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Login to Azure
-        uses: Azure/login@v3.1.0
+        uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          client-id: ${{ vars.AZURE_PLAN_CLIENT_ID }}
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4.0.1
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
+          terraform_wrapper: false
 
       - name: Run init
-        run: terraform init -input=false
+        run: terraform init -input=false -backend-config="container_name=tfplan-${{ matrix.environment }}"
 
       - name: Run validate
         run: terraform validate
 
       - name: Run plan
         env:
-          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: ${{ secrets.AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD }}
-        run: terraform plan -input=false
+          TF_VAR_azure_deployment_principal_object_id: ${{ vars.AZURE_DEPLOYMENT_PRINCIPAL_OBJECT_ID }}
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_PLAN_API_TOKEN }}
+          TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: 'Placeholder-for-the-plan-job-to-succeed1'
+        run: |
+          set -o pipefail
+          test -n "$TF_VAR_azure_deployment_principal_object_id"
+          resource_group=$(sed -nE 's/^azure_resource_group_name[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' variables.auto.tfvars)
+          test -n "$resource_group"
+          if [ "$(az resource list --resource-group "$resource_group" --query 'length(@)' -o tsv)" != '0' ]; then
+            echo '::error::Planning snapshots are only valid for empty template resource groups.'
+            exit 1
+          fi
+          terraform state pull | jq -e '(.resources | type) == "array" and (.outputs | type) == "object" and (.resources | length) == 0 and (.outputs | length) == 0' >/dev/null
+          terraform plan -input=false -lock=false
