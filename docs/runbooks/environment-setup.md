@@ -15,7 +15,9 @@ Both roots target Azure West Europe. Use the exact resource group, storage accou
 
 ## GitHub configuration
 
-The repository maintainer creates the `staging` and `prod` environments. Allow only `main` and `v*` tags for staging and only `v*` tags for production. Keep GitHub Issues available for the staging teardown approval. The workflows declare `id-token: write` for Azure federation. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) requests `issues: write` and defaults to the repository owner. Set the optional repository variable `STAGING_APPROVERS` to a comma-separated list of GitHub usernames to choose different approvers. For a repository owned by an organization, configure an individual approver with access to the repository.
+The repository maintainer creates the `staging` and `prod` environments. Both environments allow the `main` branch, the branch pattern `refs/pull/*/merge` for pull requests, and the tag pattern `v*`. Use **Selected branches and tags**. Require an independent environment reviewer before any job can access credentials, enable **Prevent self-review**, and disable administrator bypass. Configure at least two eligible collaborators/reviewers so a workflow initiator cannot be the only available approver. These protection rules apply to both planning and deployment jobs. Actual production release and destruction remain restricted to `v*` tags by the respective workflow conditions.
+
+Keep GitHub Issues available for the staging teardown approval. The workflows declare `id-token: write` for Azure federation. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) requests `issues: write` and defaults to the repository owner. Set the optional repository variable `STAGING_APPROVERS` to a comma-separated list of GitHub usernames to choose different approvers. For a repository owned by an organization, configure an individual approver with access to the repository.
 
 | Name | Store as | Scope and source |
 | --- | --- | --- |
@@ -27,25 +29,14 @@ The repository maintainer creates the `staging` and `prod` environments. Allow o
 
 The workflows pass the database password to Terraform. Terraform stores it in Key Vault and configures App Service with a reference to that secret. The App Service settings include `Database__Provider`, `Database__ConnectionString`, `Database__Username`, and `Database__Password`. The frontend receives its public API path at build time.
 
-## Plan environments (setup required)
+## Review and access controls
 
-Create `staging-plan` and `prod-plan` separately from `staging` and `prod`. Do not reuse deployment identities, tokens, or real database passwords. Configure the plan environments to allow pull request merge refs and `main` only, require independent approval of the exact candidate before releasing credentials, prevent self-review and admin bypass, and keep untrusted fork PRs away from authenticated jobs. If the repository plan cannot enforce this review gate, use a separately trusted planning service instead. Keep the existing deployment environment restrictions unchanged.
+[Infra Check](../../.github/workflows/infra-check.yml) uses the same `staging` and `prod` environments, identities and secrets as the release workflows. The credential-free `validate` job runs first. The two plan jobs then wait for environment approval before authenticating to Azure. Approve only the exact reviewed workflow and Terraform revision from a trusted contributor; do not approve unreviewed changes or untrusted fork PRs. Although `terraform plan` does not apply changes, PR code can access deployment credentials and sensitive Terraform state once approved. GitHub environment rules do not distinguish plan from apply, so a separate planning identity/environment would be safer if this trust model changes.
 
-| Name | Store as | Scope and source |
-| --- | --- | --- |
-| `AZURE_PLAN_CLIENT_ID` | Variable | Each plan environment; distinct Entra application with federation for that exact plan environment. |
-| `CLOUDFLARE_PLAN_API_TOKEN` | Secret | `prod-plan` only; read access to the target zone, DNS records and redirect rules. |
-| `PLAN_ENABLED` | Variable | Each plan environment; set to `true` only after all prerequisites below are verified. |
-
-Before enabling plans:
-
-- Give each planning identity only the resource/provider read operations needed to calculate its own plan, with narrowly scoped state access and required state locking. The two current state keys share a container; verify that neither planning identity can read or mutate the other environment's state. Do not copy deployment grants. Remote state can contain deployment credentials, including the Static Web App API key, so treat approval of access to it as privileged even when the identity is read-only.
-- The current Key Vault module derives its administrative access policy from the executing identity. Before enabling a distinct plan identity, make the desired deployment principal an explicit stable configuration input shared by plan and apply, so a plan does not propose changing the Key Vault administrator to the planner. Verify the provider's refresh permissions, including sensitive resource reads. Do not grant write or deployment permissions just to make the plan pass.
-- Terraform uses a non-secret placeholder for the write-only ephemeral database password when planning. The actual deployment password stays exclusively in deployment environments; verify the placeholder satisfies provider validation and that the write-only version controls the expected change.
-- Verify exact-ref approval enforcement and access boundaries before setting `PLAN_ENABLED`. Require `validate`, `plan (staging)` and `plan (prod)` in addition to the frontend and backend checks on `main`. Until setup is complete, the plan jobs deliberately fail closed and the pull request cannot merge.
+Configure the `main` ruleset to require `Frontend Check`, `Backend Check`, `validate`, `plan (staging)` and `plan (prod)` from GitHub Actions, an independent PR review, and an up-to-date branch. Workflow-level approval and PR approval are separate requirements. Plans and releases can wait for approval; if a workflow initiator is the sole configured reviewer, another authorized reviewer must be added before the run can proceed. Review plan logs without sharing credentials or state contents.
 
 ## Verify the first plan
 
 1. Confirm the repository, environment, state key, and subscription before beginning. The [infrastructure workflow](../../.github/workflows/infra-check.yml) runs Terraform init, validate, and plan for both environments on every pull request to `main` and on relevant infrastructure pushes to `main`, never on a tag push.
-2. Open each environment’s job and check that Azure login, state initialization, validation, and planning succeed. Review the complete plan, including unexpected replacements or deletions. The plan jobs perform no apply.
+2. Have an eligible reviewer inspect the exact candidate and approve both environment jobs. Open each environment’s job and check that Azure login, state initialization, validation, and planning succeed. Review the complete plan, including unexpected replacements or deletions. The plan jobs perform no apply.
 3. For the first staging deployment, use the [release strategy](release-strategy.md). Use the review URL to verify the catalog workflow and confirm the staging destroy job succeeds. Verify production DNS and HTTPS only after a production release.
