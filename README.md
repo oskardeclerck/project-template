@@ -15,9 +15,9 @@ Clone the intended repository using GitHub’s **Code** menu and open the projec
 
 ## Reuse the template
 
-1. On GitHub, use **Use this template** to create the new repository. Copy the [Project board](https://github.com/users/oskardeclerck/projects/3) separately and configure repository access, fields, views, and rules using [project management](docs/runbooks/project-management.md). Do not copy real project issues or sprint dates.
-2. Replace Movie App with the agreed application. Adapt its research, application code, database model, and names; keep only the architecture and components that meet the new requirements.
-3. Set up the new project's own cloud resources, Terraform state, identities, GitHub environments, and domain before enabling infrastructure checks or deployments. Follow [environment setup](docs/runbooks/environment-setup.md), especially its [planning-state limitations](docs/runbooks/environment-setup.md#planning-access-and-state). Never initialize copied Terraform roots against the template's state: Terraform could otherwise treat this template's resources as resources of the new project.
+1. Follow [project management](docs/runbooks/project-management.md) to create the new repository from the approved template revision and copy the [Project board](https://github.com/users/oskardeclerck/projects/3). Prevent inherited credentials or release workflows from launching a deployment during the first push. Configure access and protections, but do not copy existing issues or sprint dates.
+2. During the initial setup, adapt project-specific identifiers, database settings, local Compose project name and `UserSecretsId`. Prepare the project's own research and backlog, then replace Movie App with the agreed application through issue branches and pull requests. Keep only the components that meet the new requirements.
+3. Complete [environment setup](docs/runbooks/environment-setup.md) for the new project's own cloud resources, state, identities, GitHub environments and domain before running authenticated CI or enabling release workflows. Never initialize copied roots against the template's state. The empty-template plan checks initial provisioning only: before the first persistent production release, implement a [trusted live-state planning model](docs/runbooks/environment-setup.md#planning-access-and-state) that also supports ongoing required checks.
 
 ## Research and architecture
 

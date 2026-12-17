@@ -20,10 +20,10 @@ The [frontend architecture](../../../frontend/ARCHITECTURE.md) traces a search f
 | Request | Successful outcome | Representative failure |
 | --- | --- | --- |
 | `GET /api/movies?search=spirited&pageNumber=1&pageSize=10` | `200` with items and pagination metadata. Search matches a case-insensitive title substring. Results sort by title, then ID. Pages past the end return an empty list with pagination metadata. | Invalid pagination input receives `400`. |
-| `GET /api/movies/{id}` | `200` with one movie in the response envelope. | A missing movie receives `404`. |
+| `GET /api/movies/{id}` | `200` with one movie in the response envelope. | A malformed ID receives `400`; a valid ID for a missing movie receives `404`. |
 | `POST /api/movies` | `201` with the new ID and a `Location` for the detail resource. | Invalid request or domain values receive `400` or `422`. |
-| `PUT /api/movies/{id}` | `204` after saving the supplied movie details. | A missing movie receives `404`. Invalid input receives `400` or `422`. |
-| `DELETE /api/movies/{id}` | `204` after removing the record. | A missing movie receives `404`. |
+| `PUT /api/movies/{id}` | `204` after saving the supplied movie details. | A valid ID for a missing movie receives `404`. Invalid ID or input receives `400` or `422` according to the error. |
+| `DELETE /api/movies/{id}` | `204` after removing the record. | A malformed ID receives `400`; a valid ID for a missing movie receives `404`. |
 
 Create and update requests contain the editable fields from the [Movies table](../database/tables/movies.md). The API generates the ID on creation. The [Movies controller](../../../backend/src/Infrastructure/WebApi/Controllers/Movies/MoviesController.cs) defines the HTTP responses, and the frontend displays structured errors as field feedback or an error message.
 

@@ -17,7 +17,7 @@ Movie App provides a shared film catalog. The main workflow starts with a title 
 
 ## Technology choices
 
-The frontend sends catalog requests to the ASP.NET Core API, which reads and writes movie records in PostgreSQL. The [technology choices](other/technology-choices.md) explain the stack and API contract. The [Movies table](database/tables/movies.md) documents stored fields and validation rules.
+The frontend sends catalog requests to the ASP.NET Core API, which reads and writes movie records in PostgreSQL. The [technology choices](other/technology-choices.md) explain the stack and API contract. The [database schema](database/schema.svg) shows the data model and its keys; the [Movies table](database/tables/movies.md) explains stored fields and validation rules.
 
 ## C4 diagrams
 

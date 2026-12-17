@@ -40,7 +40,7 @@ The ASP.NET Core API reads and updates the Movie App catalog in PostgreSQL. You 
 | `Database:ConnectionString` | Defaults to `localhost:5432` and database `database`. The API takes the credentials from the separate username and password settings. |
 | `WebApi:Cors:Origins` | Development allows the frontend at `http://localhost:5173`. |
 
-For hosted settings, see [environment setup](../docs/runbooks/environment-setup.md#github-variables-and-secrets). When reusing the template, use a unique `UserSecretsId` in [Main.csproj](src/Main/Main.csproj) so local development credentials are not accidentally shared with the example.
+For hosted settings, see [environment setup](../docs/runbooks/environment-setup.md#github-variables-and-secrets). When reusing the template, use a unique `UserSecretsId` in [Main.csproj](src/Main/Main.csproj) and a unique Compose project name in [docker-compose.yml](config/docker-compose.yml) (or consistently use `docker compose -p <project>`). This prevents another project from using the same initialized local database or development credentials. Use only disposable development data; the example maps port 5432 on the host. Restrict its binding to localhost or an appropriately isolated network when needed, and change conflicting local ports together with the API connection settings.
 
 ## Tests
 
