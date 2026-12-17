@@ -55,13 +55,13 @@ jobs:
         environment: [ staging, prod ]
 
     environment:
-      name: ${{ matrix.environment }}
+      name: ${{ matrix.environment }}-plan
       deployment: false
 
     env:
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
 
     defaults:
       run:
@@ -78,7 +78,7 @@ jobs:
         with:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          client-id: ${{ vars.AZURE_PLAN_CLIENT_ID }}
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
@@ -93,6 +93,6 @@ jobs:
 
       - name: Run plan
         env:
-          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: ${{ secrets.AZURE_POSTGRESQL_FLEXIBLE_SERVER_ADMINISTRATOR_PASSWORD }}
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_PLAN_API_TOKEN }}
+          TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: 'Placeholder-for-the-plan-job-to-succeed1'
         run: terraform plan -input=false
