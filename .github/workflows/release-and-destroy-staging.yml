@@ -138,8 +138,7 @@ jobs:
             echo "## Review staging"
             printf 'Staging URL: %s\n\n' "$STAGING_URL"
             printf 'Deployed commit: %s\n\n' "$GITHUB_SHA"
-            echo "When review is complete, approve staging-destroy in Review deployments to remove staging."
-            echo "GitHub can wait up to 30 days for approval. Approve promptly to avoid unnecessary Azure costs."
+            echo "When review is complete, approve staging-destroy in 'Review deployments' to remove staging."
           } >> "$GITHUB_STEP_SUMMARY"
 
     outputs:
@@ -157,8 +156,8 @@ jobs:
     permissions: {}
 
     steps:
-      - name: Confirm destruction approved
-        run: echo "Staging destruction approved."
+      - name: Destroy staging approved
+        run: echo "Destroy staging approved"
 
   destroy-staging:
     runs-on: ubuntu-latest
