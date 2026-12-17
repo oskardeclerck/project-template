@@ -15,7 +15,7 @@ Movie App stores its catalog in PostgreSQL 18. This is the data model of the exa
 
 ## Integrity and access patterns
 
-- The application generates a `MovieId` based on a UUID (a unique identifier). PostgreSQL stores it as text and enforces a primary key: every row must have a unique, non-empty identifier. Each movie record is independent.
+- The application generates a `MovieId` based on a UUID (a unique identifier). PostgreSQL stores it as text and enforces a primary key: every row must have a unique identifier that cannot be null (missing). Each movie record is independent.
 - Every column is required. PostgreSQL enforces field types and declared text limits. The [Movie domain model](../../../../backend/src/Domain/Movies/Movie.cs) also rejects blank text and durations outside 1–600 minutes.
 - The write context saves new rows, changes and deletions. The read context retrieves movie list and detail data from the same table. See [backend architecture](../../../../backend/ARCHITECTURE.md) for how those operations reach the database.
 - The list filters by a case-insensitive title substring and orders by title, then ID. It counts and retrieves rows in separate queries, so a concurrent write can affect the count or page between reads.
