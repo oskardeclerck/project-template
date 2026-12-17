@@ -1,3 +1,9 @@
+variable "azure_deployment_principal_object_id" {
+  description = "The deployment service principal object ID when planning with a separate identity."
+  type        = string
+  default     = null
+}
+
 variable "azure_resource_group_name" {
   description = "The existing Azure Resource Group where the Azure resources will be created in."
   type        = string
