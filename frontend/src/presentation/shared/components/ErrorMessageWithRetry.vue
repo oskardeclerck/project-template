@@ -17,8 +17,15 @@ const emit = defineEmits<{ retry: [] }>()
 </template>
 
 <style scoped>
+.panel {
+  display: grid;
+  justify-items: start;
+  gap: 0.875rem;
+  border-inline-start: 0.25rem solid var(--color-danger-border);
+}
+
 p {
-  margin-block-end: 0.875rem;
   color: var(--color-danger);
+  font-weight: 700;
 }
 </style>

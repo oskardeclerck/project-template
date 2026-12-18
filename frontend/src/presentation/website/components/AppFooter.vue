@@ -12,17 +12,13 @@ const currentYear = new Date().getFullYear()
 
 <style scoped>
 .site-footer {
-  padding-block: 1.5rem;
-  border-block-start: 0.0625rem solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-muted);
-  font-size: 0.875rem;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-p {
   inline-size: var(--content-width);
   margin-inline: auto;
+  padding-block: 1.25rem 2rem;
+  border-block-start: var(--rule) solid var(--color-text);
+  color: var(--color-muted);
+  font-family: var(--font-label), monospace;
+  font-size: 0.8125rem;
+  text-align: center;
 }
 </style>

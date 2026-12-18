@@ -30,7 +30,7 @@ watch(() => props.id, getMovieById, { immediate: true })
     @retry="getMovieById(id)"
   />
 
-  <article v-else-if="movie" class="movie-details panel">
+  <article v-else-if="movie" class="movie-details panel panel--film">
     <h2>{{ movie.title }}</h2>
     <p>{{ movie.description }}</p>
     <dl>
@@ -43,57 +43,82 @@ watch(() => props.id, getMovieById, { immediate: true })
         <time :datetime="movie.releaseDate">{{ movie.releaseDate }}</time>
       </dd>
     </dl>
-    <BaseLink
-      class="button button--primary"
-      :to="{ name: routeNames.updateMovie, params: { id: movie.id } }"
-    >
-      Update movie
-    </BaseLink>
-    <DeleteMovieButton :id="movie.id" @is-deleted="returnToMovies" />
+    <div class="movie-actions">
+      <BaseLink
+        class="button button--primary"
+        :to="{ name: routeNames.updateMovie, params: { id: movie.id } }"
+      >
+        Update movie
+      </BaseLink>
+      <DeleteMovieButton :id="movie.id" @is-deleted="returnToMovies" />
+    </div>
   </article>
 </template>
 
 <style scoped>
 .movie-details {
-  border-block-start: 0.1875rem solid var(--color-accent);
+  display: grid;
+  align-items: start;
+  gap: clamp(1.25rem, 3vw, 2.75rem);
+}
+
+h2 {
+  max-inline-size: 19ch;
+  font-family: var(--font-heading), serif;
+  font-size: clamp(2.5rem, 1.65rem + 4.25vw, 6rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.05em;
 }
 
 .movie-details > p {
-  max-inline-size: 65ch;
-  margin-block-start: 1rem;
+  max-inline-size: 56ch;
   color: var(--color-muted);
-  white-space: pre-line;
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+  white-space: pre-wrap;
 }
 
-.movie-details dl {
+dl {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.625rem 1.25rem;
-  margin-block: 1.5rem;
-  padding-block: 1.25rem;
-  border-block: 0.0625rem solid var(--color-border);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  border-block-start: var(--rule) solid var(--color-border);
 }
 
-.movie-details dt {
+dt,
+dd {
+  align-content: center;
+  padding: 0.75rem 0.5rem;
+  border-block-end: var(--rule) solid var(--color-border);
+}
+
+dt {
   color: var(--color-muted);
+  font-family: var(--font-label), monospace;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
 }
 
-.movie-details .button {
-  margin-block-end: 0.5rem;
+dd {
+  font-weight: 650;
 }
 
-.movie-details .button + .button {
-  margin-inline-start: 0.375rem;
+.movie-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
-@media (max-width: 28rem) {
-  .movie-details .button {
-    display: flex;
-    inline-size: fit-content;
+@media (min-width: 55rem) {
+  .movie-details {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   }
 
-  .movie-details .button + .button {
-    margin-inline-start: 0;
+  h2 {
+    grid-column: 1 / -1;
+  }
+
+  .movie-actions {
+    grid-column: 1 / -1;
   }
 }
 </style>
