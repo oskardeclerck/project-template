@@ -23,44 +23,66 @@ function changePageSize(event: Event) {
 
 <template>
   <nav class="pagination" aria-label="Movie pagination">
-    <BaseButton
-      type="button"
-      :disabled="isLoading || pageNumber <= paginationSettings.minPageNumber"
-      disabled-label="Previous"
-      @click="emit('pageNumberChanged', pageNumber - 1)"
-    >
-      Previous
-    </BaseButton>
-    <p role="status">Page {{ pageNumber }} of {{ totalPages }}</p>
-    <BaseButton
-      type="button"
-      :disabled="isLoading || pageNumber >= totalPages"
-      disabled-label="Next"
-      @click="emit('pageNumberChanged', pageNumber + 1)"
-    >
-      Next
-    </BaseButton>
-    <p><label for="movie-page-size">Items per page</label></p>
-    <select id="movie-page-size" :value="pageSize" :disabled="isLoading" @change="changePageSize">
-      <option v-for="option in pageSizeOptions" :key="option" :value="option">
-        {{ option }}
-      </option>
-    </select>
+    <div class="page-navigation">
+      <BaseButton
+        class="page-button"
+        type="button"
+        :disabled="isLoading || pageNumber <= paginationSettings.minPageNumber"
+        disabled-label="Previous"
+        @click="emit('pageNumberChanged', pageNumber - 1)"
+      >
+        Previous
+      </BaseButton>
+      <p role="status">Page {{ pageNumber }} of {{ totalPages }}</p>
+      <BaseButton
+        class="page-button"
+        type="button"
+        :disabled="isLoading || pageNumber >= totalPages"
+        disabled-label="Next"
+        @click="emit('pageNumberChanged', pageNumber + 1)"
+      >
+        Next
+      </BaseButton>
+    </div>
+    <div class="page-size">
+      <label for="movie-page-size">Items per page</label>
+      <select id="movie-page-size" :value="pageSize" :disabled="isLoading" @change="changePageSize">
+        <option v-for="option in pageSizeOptions" :key="option" :value="option">
+          {{ option }}
+        </option>
+      </select>
+    </div>
   </nav>
 </template>
 
 <style scoped>
 .pagination {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  justify-self: stretch;
-  gap: 0.625rem;
+  flex-wrap: wrap;
+  gap: 0.625rem 0.875rem;
+  padding-block: 0.375rem;
   color: var(--color-muted);
+  font-family: var(--font-label), monospace;
+  font-size: 0.8125rem;
 }
 
-label {
-  color: var(--color-text);
+.page-navigation,
+.page-size {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.625rem 0.875rem;
+  max-inline-size: 100%;
+}
+
+.page-button {
+  font-family: var(--font-body), sans-serif;
+}
+
+.pagination select {
+  min-inline-size: 4.5rem;
 }
 </style>

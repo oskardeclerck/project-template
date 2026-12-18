@@ -21,7 +21,7 @@ onScopeDispose(() => clearTimeout(autoRemoveTimeout))
 </script>
 
 <template>
-  <div class="notification">
+  <div class="notification" :data-type="toastNotification.type">
     <p>{{ toastNotification.title }}</p>
     <p>{{ toastNotification.body }}</p>
     <BaseButton
@@ -36,26 +36,33 @@ onScopeDispose(() => clearTimeout(autoRemoveTimeout))
 
 <style scoped>
 .notification {
+  --notification-color: var(--color-success);
+
   display: grid;
+  justify-items: start;
   gap: 0.5rem;
   padding: 1rem;
-  border: 0.0625rem solid var(--color-border);
-  border-inline-start: 0.1875rem solid var(--color-accent);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border: var(--rule) solid var(--color-text);
+  border-block-start: 0.25rem solid var(--notification-color);
+  background: var(--color-field);
+  box-shadow: 0.275rem 0.275rem var(--color-text);
   overflow-wrap: anywhere;
 }
 
-.notification > p:first-child {
-  font-weight: 700;
+.notification[data-type='error'] {
+  --notification-color: var(--color-danger);
 }
 
-.notification > p + p {
+p:first-child {
+  color: var(--notification-color);
+  font-family: var(--font-heading), serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+p + p {
   color: var(--color-muted);
   white-space: pre-line;
-}
-
-.notification .button {
-  justify-self: start;
 }
 </style>

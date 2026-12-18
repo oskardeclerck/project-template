@@ -21,12 +21,11 @@ import ToastNotificationContainer from '@/presentation/shared/components/ToastNo
 <style scoped>
 .skip-link {
   position: absolute;
-  inset-block-start: 0.75rem;
+  inset-block-start: 0.625rem;
   inset-inline-start: var(--page-gutter);
-  z-index: 2;
+  z-index: 3;
   padding: 0.625rem 0.875rem;
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-field);
 }
 
 .skip-link:not(:focus) {
@@ -34,18 +33,25 @@ import ToastNotificationContainer from '@/presentation/shared/components/ToastNo
 }
 
 main {
-  inline-size: var(--content-width);
-  margin-inline: auto;
   display: grid;
   align-content: start;
   justify-items: start;
   flex: 1;
-  gap: 1.25rem;
-  padding-block: clamp(2.25rem, 7vw, 5.5rem);
+  gap: clamp(1rem, 2.5vw, 2rem);
+  inline-size: var(--content-width);
+  margin-inline: auto;
+  padding-block: clamp(1.25rem, 3.5vw, 3rem) clamp(3rem, 7vw, 7rem);
   overflow-wrap: anywhere;
 }
 
-main:focus {
-  outline-offset: 0.375rem;
+main:focus-visible {
+  outline-offset: 0.25rem;
+}
+
+main > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+  font-weight: 650;
 }
 </style>

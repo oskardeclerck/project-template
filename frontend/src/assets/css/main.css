@@ -1,32 +1,40 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --color-page: #161618;
-  --color-surface: #202023;
-  --color-surface-hover: #2a2827;
-  --color-field: #19191b;
-  --color-text: #f4efe8;
-  --color-muted: #bfb8b0;
-  --color-border: #433d38;
-  --color-control-border: #827970;
-  --color-accent: #f3be76;
-  --color-accent-hover: #ffd498;
-  --color-on-accent: #21170e;
-  --color-danger: #ffaba2;
-  --color-danger-border: #bf817b;
-  --color-danger-hover: #3c2628;
-  --font-heading: Georgia, 'Times New Roman', serif;
-  --font-body: system-ui, sans-serif;
-  --page-width: 65rem;
-  --page-gutter: clamp(1rem, 4vw, 3rem);
+  --color-page: #f1ecdf;
+  --color-surface: #faf6ea;
+  --color-surface-hover: #e9e1d1;
+  --color-field: #fffcf4;
+  --color-text: #211e1a;
+  --color-muted: #61594f;
+  --color-border: #b7ad9c;
+  --color-control-border: #796e60;
+  --color-accent: #a62c20;
+  --color-accent-hover: #832319;
+  --color-on-accent: #fffcf4;
+  --color-danger: #8d241e;
+  --color-danger-border: #a62c20;
+  --color-danger-hover: #f6dfd8;
+  --color-success: #315a42;
+  --color-projection: #25211e;
+  --color-projection-text: #fff3da;
+  --color-projection-accent: #ee674f;
+  --color-focus: #23657a;
+  --font-heading: Georgia, 'Times New Roman';
+  --font-display: 'Arial Black', 'Helvetica Neue', Arial;
+  --font-body: system-ui;
+  --font-label: ui-monospace, 'Courier New';
+  --page-width: 90rem;
+  --page-gutter: clamp(1rem, 4vw, 4.5rem);
   --content-width: min(100% - 2 * var(--page-gutter), var(--page-width));
-  --panel-padding: clamp(1rem, 3vw, 2rem);
-  --radius: 0.375rem;
-  --control-height: 2.75rem;
+  --panel-padding: clamp(1.25rem, 3vw, 3rem);
+  --radius: 0.125rem;
+  --control-height: 2.875rem;
+  --rule: 0.0625rem;
 
   color: var(--color-text);
   background: var(--color-page);
-  font-family: var(--font-body);
+  font-family: var(--font-body), sans-serif;
   line-height: 1.55;
 }
 
@@ -36,17 +44,7 @@
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-}
-
-#app {
-  display: flex;
-  flex-direction: column;
-  min-block-size: 100vh;
-  min-block-size: 100svh;
-}
-
+body,
 h1,
 h2,
 p,
@@ -56,21 +54,16 @@ dd {
   margin: 0;
 }
 
-h1,
-h2 {
-  font-family: var(--font-heading);
-  font-weight: 400;
-  line-height: 1.08;
-  overflow-wrap: anywhere;
+#app {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
 }
 
-h1 {
-  margin-block-end: 0.5rem;
-  font-size: clamp(2.75rem, 2rem + 3.6vw, 5.5rem);
-}
-
-h2 {
-  font-size: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+@supports (min-block-size: 100svh) {
+  #app {
+    min-block-size: 100svh;
+  }
 }
 
 a {
@@ -83,7 +76,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 0.1875rem solid var(--color-accent);
+  outline: 0.1875rem solid var(--color-focus);
   outline-offset: 0.1875rem;
 }
 
@@ -91,22 +84,23 @@ a:hover {
 input,
 textarea,
 select {
+  max-inline-size: 100%;
   min-block-size: var(--control-height);
   padding: 0.625rem 0.875rem;
-  border: 0.0625rem solid var(--color-control-border);
+  border: var(--rule) solid var(--color-control-border);
   border-radius: var(--radius);
   color: var(--color-text);
   font: inherit;
-  line-height: 1.35;
 }
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  max-inline-size: 100%;
+  gap: 0.65em;
   background: var(--color-surface);
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 1.3;
   text-align: center;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -146,7 +140,6 @@ select {
 input,
 textarea,
 select {
-  max-inline-size: 100%;
   background: var(--color-field);
 }
 
@@ -174,13 +167,23 @@ select:disabled {
 .panel {
   inline-size: 100%;
   padding: var(--panel-padding);
-  border: 0.0625rem solid var(--color-border);
+  border: var(--rule) solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
 }
 
+.panel--film {
+  padding-inline-start: calc(var(--panel-padding) + 0.85rem);
+  border-block-start: 0.375rem solid var(--color-accent);
+  background:
+    repeating-linear-gradient(var(--color-border) 0 0.3rem, transparent 0.3rem 0.75rem) 0.55rem
+      center / 0.3rem 100% no-repeat,
+    var(--color-surface);
+}
+
 [aria-invalid='true'] {
   border-color: var(--color-danger-border);
+  border-inline-start-width: 0.25rem;
 }
 
 @media (forced-colors: active) {

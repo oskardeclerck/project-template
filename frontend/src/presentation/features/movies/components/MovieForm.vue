@@ -17,7 +17,7 @@ const emit = defineEmits<{ submit: [] }>()
 </script>
 
 <template>
-  <form class="movie-form panel" @submit.prevent="emit('submit')">
+  <form class="movie-form panel panel--film" @submit.prevent="emit('submit')">
     <FormField id="title" label="Title" :errors="fieldErrors?.title" v-slot="{ inputAttributes }">
       <input
         v-bind="inputAttributes"
@@ -95,7 +95,12 @@ const emit = defineEmits<{ submit: [] }>()
       />
     </FormField>
 
-    <BaseButton type="submit" :disabled="isSubmitting" :disabled-label="isSubmittingLabel">
+    <BaseButton
+      class="movie-form-submit"
+      type="submit"
+      :disabled="isSubmitting"
+      :disabled-label="isSubmittingLabel"
+    >
       {{ submitLabel }}
     </BaseButton>
   </form>
@@ -104,10 +109,22 @@ const emit = defineEmits<{ submit: [] }>()
 <style scoped>
 .movie-form {
   display: grid;
-  gap: 1.25rem;
+  align-items: start;
+  gap: clamp(1.125rem, 2.5vw, 2rem);
 }
 
-.movie-form .button {
+.movie-form-submit {
   justify-self: start;
+}
+
+@media (min-width: 46rem) {
+  .movie-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .movie-form > :nth-child(-n + 2),
+  .movie-form-submit {
+    grid-column: 1 / -1;
+  }
 }
 </style>
