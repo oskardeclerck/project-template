@@ -12,6 +12,6 @@ Staging uses the Static Web Apps default hostname. Production adds a Cloudflare-
 
 ## Infrastructure management
 
-CI checks the desired configuration using the read-only identities and isolated planning snapshots. Only the release and destroy workflows use the deployment identities and actual deployment state, with normal locking. The two forms of state have different purposes: an empty snapshot is safe for planning this empty template, whereas the real state tracks resources that Terraform has created. See [planning access and state](../docs/runbooks/environment-setup.md#planning-access-and-state) for its limits and [release strategy](../docs/runbooks/release-strategy.md) for the deployment lifecycle.
+CI uses separate planning identities and isolated planning state with `terraform plan -input=false` and normal locking. Planning identities are read-only on workload resources, but can lock/write their own isolated planning blob; they cannot access deployment state. CI does not explicitly reject populated workload groups. Its plan is speculative when the planning state is empty, not a drift check. The release and destroy workflows use actual deployment state with normal locking. See [planning access and state](../docs/runbooks/environment-setup.md#planning-access-and-state) and [release strategy](../docs/runbooks/release-strategy.md).
 
 See the [container diagram](../docs/research/c4/container-diagram.svg) for runtime relationships and the [Infrastructure README](README.md) for checks and configuration.

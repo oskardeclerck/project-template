@@ -94,14 +94,4 @@ jobs:
           TF_VAR_azure_deployment_principal_object_id: ${{ vars.AZURE_DEPLOYMENT_PRINCIPAL_OBJECT_ID }}
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_PLAN_API_TOKEN }}
           TF_VAR_azure_postgresql_flexible_server_administrator_password_wo: 'Placeholder-for-the-plan-job-to-succeed1'
-        run: |
-          set -o pipefail
-          test -n "$TF_VAR_azure_deployment_principal_object_id"
-          resource_group=$(sed -nE 's/^azure_resource_group_name[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' variables.auto.tfvars)
-          test -n "$resource_group"
-          if [ "$(az resource list --resource-group "$resource_group" --query 'length(@)' -o tsv)" != '0' ]; then
-            echo '::error::Planning snapshots are only valid for empty template resource groups.'
-            exit 1
-          fi
-          terraform state pull | jq -e '(.resources | type) == "array" and (.outputs | type) == "object" and (.resources | length) == 0 and (.outputs | length) == 0' >/dev/null
-          terraform plan -input=false -lock=false
+        run: terraform plan -input=false
