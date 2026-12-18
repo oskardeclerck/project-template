@@ -10,11 +10,11 @@ An environment in GitHub is a named group of variables, secrets and access rules
 
 | GitHub environment | Terraform root | Purpose |
 | --- | --- | --- |
-| `staging-plan` | `infra/envs/staging` | Automatically check the proposed staging infrastructure; read-only. |
-| `prod-plan` | `infra/envs/prod` | Automatically check the proposed production infrastructure; read-only. |
+| `staging-plan` | `infra/envs/staging` | Plan proposed staging resources against isolated planning state; read-only on workload resources. |
+| `prod-plan` | `infra/envs/prod` | Plan proposed production resources against isolated planning state; read-only on workload resources. |
 | `staging` | `infra/envs/staging` | Deploy a temporary review environment and destroy it after review. |
 | `staging-destroy` | None | Require manual approval before the separate staging destroy job can start. |
-| `prod` | `infra/envs/prod` | Deploy or destroy the real production environment after manual approval. |
+| `prod` | `infra/envs/prod` | Deploy or destroy production through manual dispatch and typed confirmation; no environment approval. |
 
 ## Azure prerequisites
 
@@ -36,26 +36,26 @@ In **Microsoft Entra ID → App registrations**, the Azure identity administrato
 | --- | --- |
 | Staging deployment | `Contributor` on its staging workload group and `Storage Blob Data Contributor` on the deployment state container. |
 | Production deployment | `Contributor` on its production workload group and `Storage Blob Data Contributor` on the deployment state container. |
-| `project-template-gha-staging-plan` | `Reader` on the staging workload group and `Storage Blob Data Reader` on `tfplan-staging` only. |
-| `project-template-gha-prod-plan` | `Reader` on the production workload group and `Storage Blob Data Reader` on `tfplan-prod` only. |
+| `project-template-gha-staging-plan` | `Reader` on the staging workload group and `Storage Blob Data Contributor` on `tfplan-staging` only (state locking). |
+| `project-template-gha-prod-plan` | `Reader` on the production workload group and `Storage Blob Data Contributor` on `tfplan-prod` only (state locking). |
 
-Grant the deployment identities only the permissions the infrastructure and deployment steps need; do not grant subscription-wide write access. For the planning identities, do not add workload mutation permissions, state write permissions or access to the deployment state's current or historical blobs. Use a project-specific identity name for each copied project. Verify the app registrations, their federated credentials and their assigned roles at the exact resource group or container scope in **Access control (IAM)**. [Container-scoped blob permissions](https://learn.microsoft.com/azure/storage/common/storage-auth-aad-rbac-cli).
+Grant the deployment identities only the permissions the infrastructure and deployment steps need; do not grant subscription-wide write access. For planning identities, keep workload access at Reader and allow state writes/leases only on their own isolated planning container. Never grant access to the actual deployment state, its historical blobs or the other planning container. The standard plan command enables locking, so Storage Blob Data Reader alone is insufficient. Use a project-specific identity name for each copied project. Verify the app registrations, their federated credentials and their assigned roles at the exact resource group or container scope in **Access control (IAM)**. [Container-scoped blob permissions](https://learn.microsoft.com/azure/storage/common/storage-auth-aad-rbac-cli).
 
 ## Planning access and state
 
 `terraform validate` checks the configuration syntax and references. `terraform plan` calculates proposed changes. `terraform apply` changes the infrastructure, and `terraform destroy` removes it. CI runs validate and plan only.
 
-**Important: the current template uses empty-state planning, not live-state planning.** Its workload resource groups are intended to be empty when checked. The actual deployment state can contain deployment tokens, including in its historical versions. Giving PR code read access to that state would expose sensitive data even without an Azure write role.
+**Important: the template plans against separate planning state, not the actual deployment state.** The initial planning blobs are empty; workload groups may already contain resources. The actual deployment state can contain deployment tokens, including in its historical versions. Giving PR code read access to that state would expose sensitive data even without an Azure write role.
 
-For this empty template, the state administrator prepares two separate private containers in the project's state storage account:
+The state administrator prepares two separate private planning containers in the project's state storage account:
 
 | Container | Required state blob | Access for plan identity |
 | --- | --- | --- |
-| `tfplan-staging` | `staging.tfstate` | Storage Blob Data Reader |
-| `tfplan-prod` | `prod.tfstate` | Storage Blob Data Reader |
+| `tfplan-staging` | `staging.tfstate` | Storage Blob Data Contributor |
+| `tfplan-prod` | `prod.tfstate` | Storage Blob Data Contributor |
 
-1. Check that the corresponding workload resource group is empty. Create each private planning container. In an already configured template, verify the existing containers rather than recreate them.
-2. Seed each container with a verified-empty Terraform state (state format version 4, separate unique lineage UUID, no resources and no outputs). Use a new empty snapshot, never a copy of a populated deployment state or its historical versions. The authorized state administrator can upload the files using Microsoft Entra authentication with temporary container-scoped `Storage Blob Data Contributor` access if needed. Remove any temporary grant immediately after upload and verify that the plan identity has only the Reader role. Preserve normal locking for the deployment state.
+1. Create each private planning container, independently of whether workload resources exist. In an already configured template, verify the existing containers rather than recreate them.
+2. Seed each container with a verified-empty Terraform state (state format version 4, separate unique lineage UUID, no resources and no outputs). Use a new empty snapshot, never a copy of a populated deployment state or its historical versions. The authorized state administrator can upload the files using Microsoft Entra authentication with temporary container-scoped `Storage Blob Data Contributor` access if needed. Remove the state administrator's temporary grant after upload. Verify the plan identity has the container-scoped Storage Blob Data Contributor role required for the default blob lease/lock. Keep it restricted to that isolated planning container.
    An empty file for this template has the following structure. Replace the lineage with a newly generated UUID for **each** file; use the Terraform version declared in the corresponding root. For this template, that is 1.17.2. Upload only if the expected blob does not already exist. Never overwrite an existing deployment state.
 
    ```json
@@ -70,11 +70,9 @@ For this empty template, the state administrator prepares two separate private c
    }
    ```
 
-3. Verify that the two blobs are present under the exact keys above and contain empty `resources` and `outputs`. The workflow overrides the backend container to `tfplan-<environment>` and uses `terraform plan -lock=false` because these snapshots are read-only and have no concurrent writers. Do not apply that unlocked configuration to a live, writable state. [Terraform state locking](https://developer.hashicorp.com/terraform/language/state/locking).
+3. Verify the two blobs have their exact keys and initially empty resources and outputs. The workflow initializes with the `tfplan-<environment>` container override, validates and then runs exactly `terraform plan -input=false`. Default Azure Blob state locking stays enabled; the plan identity needs `Storage Blob Data Contributor` on only its planning container to acquire/release the lock. Never grant it write or read access to deployment state. [AzureRM backend roles](https://developer.hashicorp.com/terraform/language/backend/azurerm) · [Terraform state locking](https://developer.hashicorp.com/terraform/language/state/locking).
 
-The workflow also checks that the target workload group and snapshot are empty before planning. It deliberately fails when real resources exist (including while staging is running). This safety check avoids comparing active infrastructure with an empty state; it is not drift detection, does not account for existing resources managed elsewhere, and is not a guarantee that a deployment will succeed.
-
-**For a real project with active infrastructure:** design a trusted live-state planning model that isolates credentials and sensitive state, supports appropriate locking and enforces the same required checks. Decide, implement and verify the live-state workflow, rules, credentials and runbook before the first persistent production release. The default required plan will deliberately fail when production is active, so simply fetching a separate plan will not unblock PRs. Test equivalent required check evidence without exposing real deployment state to proposed PR code. Do not fix blocked plans by exposing deployment state to PR jobs, removing required checks, copying deployment credentials, or bypassing the empty-group check.
+The workflow has no empty-resource-group or empty-state guard. When the planning state is empty, the plan is an initial-provisioning proposal even if resources already exist. It can still fail for provider, naming, permissions or lock errors. It cannot reliably describe changes to existing deployment resources or detect drift; do not apply it or put production credentials/state into PR jobs. Verify the isolated planning state when maintaining the setup. When a real infrastructure change needs review, use an authorized trusted plan against actual deployment state outside the PR workflow. The release recomputes changes on the real deployment state with normal locking.
 
 ## Cloudflare setup
 
@@ -99,11 +97,11 @@ The repository owner creates the five environments under **Settings → Environm
 | `prod-plan` | Branch `main`; branch pattern `refs/pull/*/merge` | None |
 | `staging` | Branch `main`; tag pattern `v*` | None; the workflow waits for approval in `staging-destroy` before teardown. |
 | `staging-destroy` | Branch `main`; tag pattern `v*` | Required reviewer; the sole developer can approve their own run. |
-| `prod` | Branch `main`; tag pattern `v*` | Required reviewer; the sole developer can approve their own run. |
+| `prod` | Branch `main`; tag pattern `v*` | None; production requires manual dispatch and typed confirmation. |
 
-The `refs/pull/*/merge` rule allows GitHub's temporary PR merge reference to use the plan environments. Although `main` is also allowed, the CI workflows run only on pull requests. The deployment environments exclude those references because proposed PR code must not receive deployment credentials. In `prod`, allow `main` for Destroy Prod and `v*` tags for Release Prod. Each workflow also checks its own permitted ref, so allowing `main` does not allow the release workflow to deploy from it. Staging is automatic for review convenience; production requires deliberate approval because it serves real users. Leave **Prevent self-review** disabled on `prod` and `staging-destroy` so the sole developer can approve deliberate environment operations. The plan jobs use `deployment: false`, so they do not create deployment records; separate environments are what allow them to run without the deployment approval rules. Production still requires manual approval before credentials are released. Repository review rules are different; see [repository protection](project-management.md#repository-protection).
+The `refs/pull/*/merge` rule allows GitHub's temporary PR merge reference to use the plan environments. Although `main` is also allowed, the CI workflows run only on pull requests. The deployment environments exclude those references because proposed PR code must not receive deployment credentials. In `prod`, allow `main` for Destroy Prod and `v*` tags for Release Prod. Each workflow also checks its own permitted ref, so allowing `main` does not allow the release workflow to deploy from it. Staging is automatic for review convenience; production requires deliberate manual dispatch and confirmation. Leave **Prevent self-review** disabled on `staging-destroy` so the sole developer can authorize cleanup. The plan jobs use `deployment: false`, so they do not create deployment records; separate environments are what allow them to run without the deployment approval rules. Production has no required environment reviewer; its protected refs, manual dispatch and typed confirmation remain. Repository review rules are different; see [repository protection](project-management.md#repository-protection).
 
-Configure **Required reviewers** on `prod` and `staging-destroy` and select the sole developer as reviewer. For `staging-destroy`, leave its variables and secrets empty. Verify that this environment exists and has those rules before enabling staging releases; referencing an unconfigured environment in a workflow does not automatically add approval protection. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) has no repository token permissions and does not connect to Azure. GitHub waits for approval before starting the job, and the actual destroy job continues to use the existing `staging` environment and identity. Keeping the approval separate allows automatic deployment and explicit destruction approval without a polling action or issue. Do not set `deployment: false` on this gate: it uses GitHub's native deployment review. Protect the workflow on `main` and release tags; this is a workflow-level approval, not a separate Azure authorization for destruction. [Reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments).
+Configure **Required reviewers** on `staging-destroy` only and select the sole developer as reviewer; leave `prod` without required reviewers. For `staging-destroy`, leave its variables and secrets empty. Verify that this environment exists and has those rules before enabling staging releases; referencing an unconfigured environment in a workflow does not automatically add approval protection. The [staging approval job](../../.github/workflows/release-and-destroy-staging.yml) has no repository token permissions and does not connect to Azure. GitHub waits for approval before starting the job, and the actual destroy job continues to use the existing `staging` environment and identity. Keeping the approval separate allows automatic deployment and explicit destruction approval without a polling action or issue. Do not set `deployment: false` on this gate: it uses GitHub's native deployment review. Protect the workflow on `main` and release tags; this is a workflow-level approval, not a separate Azure authorization for destruction. [Reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments).
 
 The workflows declare `id-token: write` for Azure federation. This permission allows a job to request an OIDC identity token; it does not grant Azure resource write access. Azure decides access from the identity's assigned roles.
 
@@ -122,7 +120,7 @@ Variables are for identifiers and other non-secret configuration; secrets are fo
 | `CLOUDFLARE_API_TOKEN` | Secret | `prod`. The zone-scoped deployment token. |
 | `CLOUDFLARE_PLAN_API_TOKEN` | Secret | `prod-plan`. The separate read-only zone token. |
 
-The plan uses a non-secret placeholder for the write-only database password input (a value Terraform does not retain as ordinary state). This lets Terraform evaluate the configuration without giving PR code the real database password. The supplied deployment service principal object ID ensures that the intended Key Vault access policy targets the deployment identity instead of the read-only plan identity. The deployment workflows use their own authenticated identities and actual database passwords. Review the password version separately when rotating credentials.
+The plan uses a non-secret placeholder for the write-only database password input (a value Terraform does not retain as ordinary state). This lets Terraform evaluate the configuration without giving PR code the real database password. The supplied deployment service principal object ID ensures that the intended Key Vault access policy targets the deployment identity instead of the workload-read-only plan identity. The deployment workflows use their own authenticated identities and actual database passwords. Review the password version separately when rotating credentials.
 
 During release, Terraform stores the database password in Key Vault and configures App Service with a reference to it. The sample API uses its database administrator login for startup migrations and queries. For a real application, decide how to separate runtime access from schema migration permission and grant the smallest necessary permissions. The App Service settings include `Database__Provider`, `Database__ConnectionString`, `Database__Username` and `Database__Password`. The frontend receives its public API path at build time. Never make deployment credentials available to plan jobs or untrusted PR code, even when contributing to a public repository.
 
@@ -130,7 +128,7 @@ During release, Terraform stores the database password in Key Vault and configur
 
 - **Local development:** requires the local tooling and setup instructions only, not cloud credentials.
 - **Authenticated CI:** requires repository protection, the five environments, verified identities, state and tokens. All five PR checks must actually pass.
-- **Ongoing production:** requires the accepted application, review and release protections, real live-state plan architecture as above, and approved data, access and recovery decisions. A configured environment or an empty-state plan is not evidence that a real deployment succeeded.
+- **Ongoing production:** requires the accepted application, review and release protections, and agreed data, access and recovery decisions. A successful isolated planning check is not evidence of deployment success; review actual state in an authorized context for consequential infrastructure changes.
 
 ## Verify the first plan
 
