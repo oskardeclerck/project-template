@@ -10,22 +10,23 @@ const emit = defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <div class="panel">
+  <div class="panel error-message">
     <p role="alert">{{ errorMessage }}</p>
     <BaseButton type="button" @click="emit('retry')">{{ retryLabel }}</BaseButton>
   </div>
 </template>
 
 <style scoped>
-.panel {
+.error-message {
   display: grid;
   justify-items: start;
-  gap: 0.875rem;
-  border-inline-start: 0.25rem solid var(--color-danger-border);
+  gap: 0.85rem;
+  padding: var(--panel-inset);
+  border-inline-start: 0.25rem solid var(--danger);
 }
 
 p {
-  color: var(--color-danger);
+  color: var(--danger);
   font-weight: 700;
 }
 </style>

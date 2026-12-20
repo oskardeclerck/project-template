@@ -17,8 +17,14 @@ const emit = defineEmits<{ submit: [] }>()
 </script>
 
 <template>
-  <form class="movie-form panel panel--film" @submit.prevent="emit('submit')">
-    <FormField id="title" label="Title" :errors="fieldErrors?.title" v-slot="{ inputAttributes }">
+  <form class="movie-form panel" @submit.prevent="emit('submit')">
+    <FormField
+      class="wide-field"
+      id="title"
+      label="Title"
+      :errors="fieldErrors?.title"
+      v-slot="{ inputAttributes }"
+    >
       <input
         v-bind="inputAttributes"
         v-model="movieFormValues.title"
@@ -31,6 +37,7 @@ const emit = defineEmits<{ submit: [] }>()
     </FormField>
 
     <FormField
+      class="wide-field"
       id="description"
       label="Description"
       :errors="fieldErrors?.description"
@@ -109,20 +116,31 @@ const emit = defineEmits<{ submit: [] }>()
 <style scoped>
 .movie-form {
   display: grid;
-  align-items: start;
-  gap: clamp(1.125rem, 2.5vw, 2rem);
+  gap: clamp(1rem, 2vw, 1.5rem);
+  padding: var(--panel-inset);
+}
+
+input,
+textarea {
+  inline-size: 100%;
+}
+
+textarea {
+  min-block-size: 8rem;
+  resize: vertical;
 }
 
 .movie-form-submit {
   justify-self: start;
+  margin-block-start: 0.5rem;
 }
 
-@media (min-width: 46rem) {
+@media (min-width: 45rem) {
   .movie-form {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .movie-form > :nth-child(-n + 2),
+  .wide-field,
   .movie-form-submit {
     grid-column: 1 / -1;
   }

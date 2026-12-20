@@ -30,18 +30,26 @@ watch(() => props.id, getMovieById, { immediate: true })
     @retry="getMovieById(id)"
   />
 
-  <article v-else-if="movie" class="movie-details panel panel--film">
-    <h2>{{ movie.title }}</h2>
-    <p>{{ movie.description }}</p>
+  <article v-else-if="movie" class="movie-details panel">
+    <div class="movie-introduction">
+      <h2>{{ movie.title }}</h2>
+      <p>{{ movie.description }}</p>
+    </div>
     <dl>
-      <dt>Genre</dt>
-      <dd>{{ movie.genre }}</dd>
-      <dt>Duration</dt>
-      <dd>{{ movie.duration }} minutes</dd>
-      <dt>Release date</dt>
-      <dd>
-        <time :datetime="movie.releaseDate">{{ movie.releaseDate }}</time>
-      </dd>
+      <div>
+        <dt>Genre</dt>
+        <dd>{{ movie.genre }}</dd>
+      </div>
+      <div>
+        <dt>Duration</dt>
+        <dd>{{ movie.duration }} minutes</dd>
+      </div>
+      <div>
+        <dt>Release date</dt>
+        <dd>
+          <time :datetime="movie.releaseDate">{{ movie.releaseDate }}</time>
+        </dd>
+      </div>
     </dl>
     <div class="movie-actions">
       <BaseLink
@@ -57,68 +65,55 @@ watch(() => props.id, getMovieById, { immediate: true })
 
 <style scoped>
 .movie-details {
-  display: grid;
-  align-items: start;
-  gap: clamp(1.25rem, 3vw, 2.75rem);
+  overflow: clip;
+}
+
+.movie-introduction {
+  padding: var(--panel-inset);
+  background: var(--surface-selected);
 }
 
 h2 {
-  max-inline-size: 19ch;
-  font-family: var(--font-heading), serif;
-  font-size: clamp(2.5rem, 1.65rem + 4.25vw, 6rem);
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.05em;
+  max-inline-size: 22ch;
+  font-family: var(--type-display), system-ui, sans-serif;
+  font-size: clamp(2rem, 1.45rem + 2.7vw, 4.5rem);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  line-height: 1.03;
 }
 
-.movie-details > p {
-  max-inline-size: 56ch;
-  color: var(--color-muted);
-  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
-  white-space: pre-wrap;
+.movie-introduction p {
+  max-inline-size: 65ch;
+  margin-block-start: 1rem;
+  color: var(--ink-secondary);
+  white-space: pre-line;
 }
 
 dl {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  border-block-start: var(--rule) solid var(--color-border);
-}
-
-dt,
-dd {
-  align-content: center;
-  padding: 0.75rem 0.5rem;
-  border-block-end: var(--rule) solid var(--color-border);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 1.1rem;
+  padding: var(--panel-inset);
+  border-block-start: var(--stroke) solid var(--line);
 }
 
 dt {
-  color: var(--color-muted);
-  font-family: var(--font-label), monospace;
-  font-size: 0.8125rem;
-  text-transform: uppercase;
+  margin-block-end: 0.2rem;
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+  font-weight: 650;
 }
 
 dd {
-  font-weight: 650;
+  font-size: clamp(1rem, 0.95rem + 0.35vw, 1.25rem);
+  font-weight: 700;
 }
 
 .movie-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-}
-
-@media (min-width: 55rem) {
-  .movie-details {
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  }
-
-  h2 {
-    grid-column: 1 / -1;
-  }
-
-  .movie-actions {
-    grid-column: 1 / -1;
-  }
+  padding: var(--panel-inset);
+  border-block-start: var(--stroke) solid var(--line);
 }
 </style>

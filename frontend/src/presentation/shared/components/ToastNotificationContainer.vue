@@ -18,19 +18,26 @@ const { toastNotifications, removeToastNotification } = useToastNotifications()
 
 <style scoped>
 .notifications {
-  position: fixed;
-  inset-inline-end: var(--page-gutter);
-  inset-block-end: 1rem;
-  z-index: 2;
   display: grid;
-  gap: 0.85rem;
-  inline-size: min(23rem, var(--content-width));
-  max-block-size: 65vh;
-  overflow: auto;
-  padding: 0.35rem;
+  gap: 0.5rem;
+  inline-size: var(--shell);
+  margin-inline: auto;
 }
 
-.notifications:empty {
-  display: none;
+.notifications:not(:empty) {
+  margin-block-start: 0.75rem;
+}
+
+@media (min-width: 62rem) {
+  .notifications {
+    position: fixed;
+    z-index: 2;
+    inset-inline-end: var(--gutter);
+    inset-block-end: 1rem;
+    inline-size: min(24rem, 100% - 2 * var(--gutter));
+    max-block-size: calc(100vh - 2rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
 }
 </style>

@@ -75,7 +75,7 @@ onMounted(getMovies)
         @retry="getMovies"
       />
 
-      <p v-else-if="movies.length === 0" class="empty-results" role="status">
+      <p v-else-if="movies.length === 0" class="empty-results panel" role="status">
         <template v-if="appliedSearch">No movies found for "{{ appliedSearch }}".</template>
         <template v-else>There are no movies yet.</template>
       </p>
@@ -106,109 +106,103 @@ onMounted(getMovies)
 <style scoped>
 .catalog {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2.75rem);
   align-items: start;
-  gap: clamp(1.25rem, 3vw, 3rem);
-  inline-size: 100%;
 }
 
 .movie-search {
   display: flex;
-  align-items: end;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 1.125rem;
-  border-block-start: 0.1875rem solid var(--color-text);
+  align-items: end;
+  gap: 0.65rem;
+  padding: clamp(0.85rem, 2.2vw, 1.5rem);
 }
 
 .search-field {
-  flex: 1 1 10rem;
-  min-inline-size: 0;
+  flex: 1 1 12rem;
+}
+
+.search-field input {
+  inline-size: 100%;
 }
 
 .catalog-results {
-  display: grid;
   min-inline-size: 0;
-  gap: 1rem;
+  min-block-size: min(22rem, 42svh);
 }
 
 .movie-list {
-  padding: 0;
-  border-block-start: var(--rule) solid var(--color-text);
+  padding: 0 1rem;
+  border: var(--stroke) solid var(--line);
+  border-radius: var(--corner-panel);
+  background: var(--surface);
   list-style: none;
 }
 
-.movie-list li {
-  border-block-end: var(--rule) solid var(--color-border);
+.movie-list li + li {
+  border-block-start: var(--stroke) solid var(--line);
 }
 
 .movie-list a {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: clamp(0.625rem, 2vw, 1.75rem);
-  min-block-size: 4.125rem;
-  padding: 0.65rem 0.75rem 0.65rem 0;
-  color: var(--color-text);
-  font-family: var(--font-heading), serif;
-  font-size: clamp(1.4rem, 1.1rem + 1vw, 2.125rem);
-  line-height: 1.15;
+  gap: 1rem;
+  min-block-size: 3.75rem;
+  padding: 0.55rem clamp(0.1rem, 1vw, 0.75rem);
+  color: var(--ink);
+  font-family: var(--type-display), system-ui, sans-serif;
+  font-size: clamp(1.125rem, 1.03rem + 0.5vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.026em;
+  line-height: 1.2;
   text-decoration: none;
 }
 
-.movie-list a::before {
-  content: '';
-  align-self: stretch;
-  inline-size: 0.375rem;
-  background: repeating-linear-gradient(var(--color-border) 0 0.25rem, transparent 0.25rem 0.5rem);
+.movie-list a:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke);
 }
 
 .movie-arrow {
   display: grid;
-  place-items: center;
   inline-size: 2rem;
   aspect-ratio: 1;
-  border: var(--rule) solid var(--color-border);
+  place-items: center;
+  border: var(--stroke) solid var(--line);
   border-radius: 50%;
-  color: var(--color-accent);
-  font:
-    1rem var(--font-body),
-    sans-serif;
+  color: var(--accent);
+  font-family: var(--type-body), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1;
+  transition:
+    transform var(--feedback-time) var(--ease-out),
+    background-color var(--feedback-time) var(--ease-out);
 }
 
-.movie-list a:hover,
-.movie-list a:focus-visible {
-  background: var(--color-surface);
-}
-
-.movie-list a:hover span:first-of-type,
-.movie-list a:focus-visible span:first-of-type {
-  text-decoration: underline;
-  text-decoration-thickness: var(--rule);
-}
-
-.movie-list a:hover .movie-arrow,
-.movie-list a:focus-visible .movie-arrow {
-  border-color: var(--color-accent);
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-}
-
-.empty-results {
-  padding: 1.25rem;
-  border-block: var(--rule) solid var(--color-border);
-  color: var(--color-muted);
-  background: var(--color-surface);
+.movie-list a:is(:hover, :focus-visible) .movie-arrow {
+  background: var(--surface-selected);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .movie-arrow {
-    transition: transform 160ms ease;
+  .movie-list a:is(:hover, :focus-visible) .movie-arrow {
+    transform: translateX(0.18rem);
+  }
+}
+
+.empty-results {
+  padding: var(--panel-inset);
+  color: var(--ink-secondary);
+}
+
+@media (min-width: 56rem) {
+  .catalog {
+    grid-template-columns: minmax(14rem, 0.35fr) minmax(0, 1fr);
   }
 
-  .movie-list a:hover .movie-arrow,
-  .movie-list a:focus-visible .movie-arrow {
-    transform: translateX(0.2rem);
+  .search-field {
+    flex-basis: 100%;
   }
 }
 </style>

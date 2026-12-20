@@ -27,20 +27,19 @@ const props = defineProps<{
 <style scoped>
 .form-field {
   display: grid;
-  gap: 0.4rem;
+  align-content: start;
+  gap: 0.45rem;
   min-inline-size: 0;
 }
 
 label {
-  color: var(--color-text);
-  font-family: var(--font-label), monospace;
-  font-size: 0.875rem;
+  color: var(--ink);
   font-weight: 700;
 }
 
 ul {
-  padding-inline-start: 1.15rem;
-  color: var(--color-danger);
+  padding-inline-start: 1.25rem;
+  color: var(--danger);
   font-size: 0.875rem;
 }
 </style>
