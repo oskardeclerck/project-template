@@ -8,9 +8,11 @@ defineProps<{ id: string }>()
 </script>
 
 <template>
-  <BaseLink :to="{ name: routeNames.movieDetails, params: { id: id } }">
-    Back to movie details
-  </BaseLink>
-  <PageTitle>Update movie</PageTitle>
-  <UpdateMovie :id="id" />
+  <div class="interior">
+    <BaseLink class="back-link" :to="{ name: routeNames.movieDetails, params: { id: id } }">
+      <span aria-hidden="true">←</span> Back to movie details
+    </BaseLink>
+    <PageTitle>Update movie</PageTitle>
+    <UpdateMovie :id="id" />
+  </div>
 </template>

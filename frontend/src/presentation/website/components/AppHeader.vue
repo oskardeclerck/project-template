@@ -9,7 +9,10 @@ import { applicationSettings } from '@/presentation/shared/constants/application
     <nav aria-label="Main navigation">
       <ul>
         <li>
-          <BaseLink :to="{ name: routeNames.movies }">{{ applicationSettings.name }}</BaseLink>
+          <BaseLink class="brand" :to="{ name: routeNames.movies }">
+            <span class="brand-mark" aria-hidden="true"></span>
+            {{ applicationSettings.name }}
+          </BaseLink>
         </li>
       </ul>
     </nav>
@@ -18,51 +21,55 @@ import { applicationSettings } from '@/presentation/shared/constants/application
 
 <style scoped>
 .site-header {
-  background: var(--color-page);
+  background: var(--surface);
+  border-block-end: var(--stroke) solid var(--line);
 }
 
 nav {
-  display: flex;
-  align-items: center;
-  min-block-size: 4.25rem;
-  inline-size: var(--content-width);
+  inline-size: var(--shell);
   margin-inline: auto;
-  border-block-end: var(--rule) solid var(--color-text);
 }
 
 ul {
+  display: flex;
   padding: 0;
   list-style: none;
 }
 
-a {
+.brand {
   display: inline-flex;
+  min-block-size: 4.25rem;
   align-items: center;
   gap: 0.625rem;
-  min-block-size: var(--control-height);
-  color: var(--color-text);
-  font-size: 1rem;
-  font-weight: 800;
+  color: var(--ink);
+  font-family: var(--type-display), system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 750;
   letter-spacing: -0.035em;
   text-decoration: none;
 }
 
-a::before {
-  content: '';
-  inline-size: 1.5rem;
-  block-size: 0.95rem;
-  border: 0.125rem solid var(--color-accent);
-  background: repeating-linear-gradient(
-      90deg,
-      var(--color-accent) 0 0.15625rem,
-      transparent 0.15625rem 0.3125rem
-    )
-    center / 100% 0.25rem no-repeat;
-  transform: skewX(-12deg);
+.brand:hover {
+  color: var(--accent);
 }
 
-a:hover {
-  color: var(--color-accent);
-  text-decoration: underline;
+.brand-mark {
+  display: grid;
+  inline-size: 1.875rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: var(--stroke) solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--surface-selected);
+  color: var(--accent);
+}
+
+.brand-mark::before {
+  inline-size: 0;
+  block-size: 0;
+  margin-inline-start: 0.14rem;
+  border-block: 0.325rem solid transparent;
+  border-inline-start: 0.53rem solid currentColor;
+  content: '';
 }
 </style>

@@ -1,36 +1,37 @@
 <template>
-  <p class="loading" role="status">Loading…</p>
+  <p class="loading panel" role="status">Loading…</p>
 </template>
 
 <style scoped>
 .loading {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding-block: 1rem;
-  color: var(--color-muted);
-  font-family: var(--font-label), monospace;
+  gap: 0.85rem;
+  min-block-size: 6rem;
+  padding: var(--panel-inset);
+  color: var(--ink-secondary);
+  font-weight: 650;
 }
 
 .loading::before {
-  content: '';
   flex: none;
-  inline-size: 1rem;
+  inline-size: 1.1rem;
   aspect-ratio: 1;
-  border: 0.1875rem solid var(--color-accent);
-  border-inline-end-color: var(--color-border);
+  border: 0.14rem solid var(--line);
+  border-inline-start-color: var(--accent);
   border-radius: 50%;
+  content: '';
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .loading::before {
-    animation: loading-reel 700ms steps(8) infinite;
+    animation: circulate 850ms linear infinite;
   }
+}
 
-  @keyframes loading-reel {
-    to {
-      transform: rotate(1turn);
-    }
+@keyframes circulate {
+  to {
+    transform: rotate(1turn);
   }
 }
 </style>

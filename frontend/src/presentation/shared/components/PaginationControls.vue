@@ -56,33 +56,35 @@ function changePageSize(event: Event) {
 </template>
 
 <style scoped>
-.pagination {
+.pagination,
+.page-navigation,
+.page-size {
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 0.625rem 0.875rem;
-  padding-block: 0.375rem;
-  color: var(--color-muted);
-  font-family: var(--font-label), monospace;
-  font-size: 0.8125rem;
+  align-items: center;
+}
+
+.pagination {
+  justify-content: space-between;
+  gap: 0.85rem 1.5rem;
+  padding-block-start: 1rem;
 }
 
 .page-navigation,
 .page-size {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.625rem 0.875rem;
-  max-inline-size: 100%;
+  gap: 0.5rem 0.75rem;
+}
+
+.page-navigation p,
+.page-size label {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
 }
 
 .page-button {
-  font-family: var(--font-body), sans-serif;
-}
-
-.pagination select {
-  min-inline-size: 4.5rem;
+  padding-inline: 0.7rem;
+  font-size: 0.875rem;
 }
 </style>

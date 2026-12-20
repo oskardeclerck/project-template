@@ -36,33 +36,36 @@ onScopeDispose(() => clearTimeout(autoRemoveTimeout))
 
 <style scoped>
 .notification {
-  --notification-color: var(--color-success);
+  --signal: var(--success);
 
   display: grid;
   justify-items: start;
-  gap: 0.5rem;
+  gap: 0.55rem;
   padding: 1rem;
-  border: var(--rule) solid var(--color-text);
-  border-block-start: 0.25rem solid var(--notification-color);
-  background: var(--color-field);
-  box-shadow: 0.275rem 0.275rem var(--color-text);
-  overflow-wrap: anywhere;
+  border: var(--stroke) solid var(--line-control);
+  border-inline-start: 0.25rem solid var(--signal);
+  border-radius: var(--corner-control);
+  background: var(--surface-raised);
+  animation: notification-arrival var(--arrival-time) var(--ease-out);
 }
 
 .notification[data-type='error'] {
-  --notification-color: var(--color-danger);
+  --signal: var(--danger);
 }
 
 p:first-child {
-  color: var(--notification-color);
-  font-family: var(--font-heading), serif;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.15;
+  color: var(--signal);
+  font-weight: 750;
 }
 
 p + p {
-  color: var(--color-muted);
+  color: var(--ink-secondary);
   white-space: pre-line;
+}
+
+@keyframes notification-arrival {
+  from {
+    transform: translateY(0.6rem);
+  }
 }
 </style>

@@ -8,50 +8,35 @@ import ToastNotificationContainer from '@/presentation/shared/components/ToastNo
 <template>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <AppHeader />
+  <ToastNotificationContainer />
 
   <main id="main-content" tabindex="-1">
     <RouterView />
   </main>
 
   <AppFooter />
-
-  <ToastNotificationContainer />
 </template>
 
 <style scoped>
-.skip-link {
-  position: absolute;
-  inset-block-start: 0.625rem;
-  inset-inline-start: var(--page-gutter);
-  z-index: 3;
-  padding: 0.625rem 0.875rem;
-  background: var(--color-field);
+main {
+  flex: 1;
+  inline-size: var(--shell);
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(3rem, 7vw, 6rem);
 }
 
-.skip-link:not(:focus) {
+.skip-link {
+  position: fixed;
+  z-index: 3;
+  inset-block-start: 0.75rem;
+  inset-inline-start: var(--gutter);
+  padding: 0.7rem 1rem;
+  border-radius: var(--corner-control);
+  background: var(--surface-raised);
   clip-path: inset(50%);
 }
 
-main {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  flex: 1;
-  gap: clamp(1rem, 2.5vw, 2rem);
-  inline-size: var(--content-width);
-  margin-inline: auto;
-  padding-block: clamp(1.25rem, 3.5vw, 3rem) clamp(3rem, 7vw, 7rem);
-  overflow-wrap: anywhere;
-}
-
-main:focus-visible {
-  outline-offset: 0.25rem;
-}
-
-main > a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--control-height);
-  font-weight: 650;
+.skip-link:focus {
+  clip-path: none;
 }
 </style>
